@@ -66,6 +66,12 @@ body.title .hud,body.title .tc,body.title #setBtn,body.title #fx{display:none!im
 #dmgPop .dp.big{font-size:22px;color:#ffd23a}
 @keyframes dpIn{0%{opacity:0;transform:translateX(30px) scale(1.3)}12%{opacity:1;transform:none}75%{opacity:1}100%{opacity:0;transform:translateY(-14px)}}
 #fly .dmgT{display:block;font-size:20px;color:#ffd23a}#fly .dmgT b{font-size:44px;display:inline}
+#replayBar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:12;display:none;align-items:center;gap:8px;background:rgba(10,14,24,.72);padding:10px 14px;border-radius:16px;color:#fff;font-weight:700;width:min(92vw,760px)}
+#replayBar.show{display:flex}
+#replayBar button{border:0;border-radius:10px;background:rgba(255,255,255,.16);color:#fff;font-weight:800;font-size:15px;padding:8px 12px;cursor:pointer;font-family:inherit;flex:none}
+#replayBar input{flex:1;min-width:60px;accent-color:#e8322b}
+#rpTime{font-size:13px;min-width:70px;text-align:center}.rpTag{color:#ff4b3a;font-size:13px;letter-spacing:1px;flex:none}
+body.replay .hud,body.replay .tc,body.replay #setBtn{display:none!important}
 </style>
 </head>
 <body class="garage">
@@ -81,6 +87,10 @@ body.title .hud,body.title .tc,body.title #setBtn,body.title #fx{display:none!im
 <div id="fly" class="hud" style="display:none;left:50%;top:70px;transform:translateX(-50%);text-align:center;font-size:22px"></div>
 <div id="wanted" class="hud" style="display:none;left:50%;top:14px;transform:translateX(-50%);text-align:center"></div>
 <div id="dmgPop" class="hud" style="right:max(22px,env(safe-area-inset-right));top:120px;text-align:right"></div>
+<div id="replayBar"><span class="rpTag">● REPLAY</span>
+  <button id="rpRestart">⏮</button><button id="rpPlay">❚❚</button><button id="rpSpeed">1x</button>
+  <input id="rpSeek" type="range" min="0" max="1000" value="0"><span id="rpTime">0.0s</span>
+  <button id="rpMode">머리 추적</button><button id="rpExit">나가기</button></div>
 <div id="dist" class="hud">0.00 km</div>
 <div id="spd" class="hud"><span><span class="v" id="spv">0</span><span class="u">km/h</span></span><span id="gear">1</span></div>
 
@@ -109,7 +119,7 @@ body.title .hud,body.title .tc,body.title #setBtn,body.title #fx{display:none!im
   <p>데미지 점수 <b id="oDmg">0점</b> · 최고 <b id="oDmgBest">0점</b></p>
   <p><span id="oFlyL">비거리</span> <b id="oFly">-</b> · 최고 비거리 <b id="oBestFly">-</b></p>
   <p>최고 기록 <b id="oBest">0.00 km</b></p>
-  <button id="againBtn">다시 달리기</button> <button id="garageBtn" style="background:#333">차고로 가기</button>
+  <button id="replayBtn" style="background:#2b5fd9">▶ 리플레이</button> <button id="againBtn">다시 달리기</button> <button id="garageBtn" style="background:#333">차고로 가기</button>
 </div></div>
 <div id="rot">휴대폰을 가로로 돌려주세요 ↻</div>
 
@@ -59910,6 +59920,8 @@ const LIMB_DEF = { la: { parts: [I.le, I.lh], meshes: [0, 1], root: I.ls }, ra: 
 const partToLimb = {}; for (const k in LIMB_DEF) LIMB_DEF[k].parts.forEach(i => partToLimb[i] = k);
 let broken = {}, gutsDone = false, stumps = [];
 const debris = [];
+const REC = { frames: [], events: [], t: 0 };
+let RP = null;
 const bloodMat = new THREE.MeshLambertMaterial({ color: 0x8e0b0b, flatShading: true });
 const fleshMat = new THREE.MeshLambertMaterial({ color: 0xb3262c, flatShading: true });
 const wound = new THREE.Mesh(BOX, fleshMat); wound.position.set(0, -0.12, -0.51); wound.scale.set(0.72, 0.4, 0.05); wound.visible = false; torso.add(wound);
@@ -60258,7 +60270,7 @@ function reset() {
   camPos.set(camX, 2.0, P.z + 4.8); camLook.set(camX, 1.0, P.z - 16);
   P.tuck = 0.3;
   for (const k in inp) inp[k] = false;
-  dmg = 0; combo = 1; comboT = 0; partCD.fill(0); document.getElementById('dmgPop').innerHTML = '';
+  recReset(); dmg = 0; combo = 1; comboT = 0; partCD.fill(0); document.getElementById('dmgPop').innerHTML = '';
   resetPeople(); resetBoom(); resetGore(); fatal = false; maxImp = 0; document.getElementById('fly').style.display = 'none';
   restoreBikeParts();
   P.leanFast = 0; P.near = 0; poseRider(0.016);
@@ -60269,7 +60281,8 @@ const inp = { gas: false, brk: false, l: false, r: false };
 const KEYS = { KeyW: 'gas', ArrowUp: 'gas', KeyS: 'brk', ArrowDown: 'brk', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r' };
 addEventListener('keydown', e => {
   if (KEYS[e.code]) { inp[KEYS[e.code]] = true; e.preventDefault(); }
-  if (e.code === 'KeyR' && state !== 'garage' && state !== 'loading' && state !== 'title') start();
+  if (e.code === 'Escape' && state === 'replay') { stopReplay(); return; }
+  if (e.code === 'KeyR' && state !== 'replay' && state !== 'garage' && state !== 'loading' && state !== 'title') start();
   if (e.code === 'KeyC' || e.code === 'KeyV') toggleView();
   if ((e.code === 'Space' || e.code === 'Enter') && state === 'title') { document.getElementById('tStart').click(); return; }
   if ((e.code === 'Space' || e.code === 'Enter') && state === 'garage') { applyBike(gSel); start(); }
@@ -60677,8 +60690,8 @@ function updateOver(dt) { // keep scene alive behind result card
 let lookYaw = 0, lookPitch = 0, lookDrag = null, lookIdle = 9;
 const _lookQ = new THREE.Quaternion(), _lookE = new THREE.Euler(0, 0, 0, 'YXZ');
 addEventListener('pointerdown', e => {
-  if (!['ride', 'crash', 'over'].includes(state) || paused) return;
-  if (e.target.closest && e.target.closest('button, #pad, .pb, #setBtn, #settings, .card')) return;
+  if (!['ride', 'crash', 'over', 'replay'].includes(state) || paused) return;
+  if (e.target.closest && e.target.closest('button, input, #pad, .pb, #setBtn, #settings, .card, #replayBar')) return;
   lookDrag = { id: e.pointerId, x: e.clientX, y: e.clientY };
 });
 addEventListener('pointermove', e => {
@@ -61046,6 +61059,7 @@ function bSpawn(kind, pos, vel, life, size) {
 const _bv = new V3(), _bp = new V3();
 function rndDir(out) { do { out.set(rand(-1, 1), rand(-1, 1), rand(-1, 1)); } while (out.lengthSq() > 1 || out.lengthSq() < 0.05); return out.normalize(); }
 function explode(pos, power = 1, opts = {}) {
+  if (state !== 'replay') REC.events.push({ t: REC.t, pos: pos.clone(), power });
   addBonus('폭발', 800 * power);
   const wet = pos.x > WX, nf = Math.round(13 * power), ns = Math.round(8 * power);
   for (let i = 0; i < nf; i++) { rndDir(_bv); _bv.y = Math.abs(_bv.y) * 0.8 + 0.2; bSpawn('fire', _bp.copy(pos).addScaledVector(_bv, rand(0, 0.8) * power), _bv.multiplyScalar(rand(3, 9) * power).add(opts.vel || _b.set(0, 0, 0)), rand(0.5, 0.95), rand(0.35, 0.75) * power); }
@@ -61451,6 +61465,99 @@ function showTitle() {
 }
 document.getElementById('tStart').onclick = () => { document.getElementById('title').classList.remove('show'); document.body.classList.remove('title'); toGarage(); };
 let last = performance.now();
+// ---------- replay: record the last seconds + the whole crash, play back following the head ----------
+function recFrame(sdt) {
+  if (state !== 'ride' && state !== 'crash' && !(state === 'over' && !wasBusted && overT < 2.5)) return;
+  REC.t += sdt;
+  const nv = vehicles.length, f = { t: REC.t, p: new Float32Array(45), b: new Float32Array(7), v: new Float32Array(nv * 8), lv: 0, d: new Float32Array(debris.length * 7), dn: debris.length, r: new Float32Array(pedRags.length * 22) };
+  for (let i = 0; i < 15; i++) { f.p[i * 3] = p[i].x; f.p[i * 3 + 1] = p[i].y; f.p[i * 3 + 2] = p[i].z; }
+  f.b.set([bike.position.x, bike.position.y, bike.position.z, bike.quaternion.x, bike.quaternion.y, bike.quaternion.z, bike.quaternion.w]);
+  vehicles.forEach((v, k) => { const g = v.g, o = k * 8; f.v[o] = g.visible ? 1 : 0; f.v[o + 1] = g.position.x; f.v[o + 2] = g.position.y; f.v[o + 3] = g.position.z; f.v[o + 4] = g.quaternion.x; f.v[o + 5] = g.quaternion.y; f.v[o + 6] = g.quaternion.z; f.v[o + 7] = g.quaternion.w; });
+  LIMBS.forEach((L, i) => { if (L.mesh.visible) f.lv |= 1 << i; }); if (torso.visible) f.lv |= 256; if (cur.riderLean && cur.riderLean.visible) f.lv |= 512;
+  debris.forEach((d, k) => { const g = d.g, o = k * 7; f.d.set([g.position.x, g.position.y, g.position.z, g.quaternion.x, g.quaternion.y, g.quaternion.z, g.quaternion.w], o); });
+  pedRags.forEach((R, k) => { const o = k * 22; f.r[o] = R.on ? 1 : 0; for (let i = 0; i < 7; i++) { f.r[o + 1 + i * 3] = R.p[i].x; f.r[o + 2 + i * 3] = R.p[i].y; f.r[o + 3 + i * 3] = R.p[i].z; } });
+  REC.frames.push(f);
+  if (state === 'ride') while (REC.frames.length > 2 && REC.frames[0].t < REC.t - 4) REC.frames.shift();
+  if (REC.frames.length > 1500) REC.frames.shift();
+}
+function recReset() { REC.frames = []; REC.events = []; REC.t = 0; }
+const _rq1 = new THREE.Quaternion(), _rq2 = new THREE.Quaternion();
+function applyFrame(t) {
+  const F = REC.frames; let lo = 0, hi = F.length - 1;
+  while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (F[mid].t <= t) lo = mid; else hi = mid; }
+  const a = F[lo], b = F[hi], al = b.t > a.t ? clamp((t - a.t) / (b.t - a.t), 0, 1) : 0;
+  const L3 = (A, B, o, out) => out.set(A[o] + (B[o] - A[o]) * al, A[o + 1] + (B[o + 1] - A[o + 1]) * al, A[o + 2] + (B[o + 2] - A[o + 2]) * al);
+  const Q4 = (A, B, o, out) => { _rq1.set(A[o], A[o + 1], A[o + 2], A[o + 3]); _rq2.set(B[o], B[o + 1], B[o + 2], B[o + 3]); return out.slerpQuaternions(_rq1, _rq2, al); };
+  for (let i = 0; i < 15; i++) { L3(a.p, b.p, i * 3, p[i]); q[i].copy(p[i]); }
+  L3(a.b, b.b, 0, bike.position); Q4(a.b, b.b, 3, bike.quaternion); bike.updateMatrixWorld(true);
+  bikeShadow.position.set(bike.position.x, 0.03, bike.position.z);
+  vehicles.forEach((v, k) => { const o = k * 8, g = v.g; g.visible = a.v[o] > 0.5; if (!g.visible) return; L3(a.v, b.v, o + 1, g.position); Q4(a.v, b.v, o + 4, g.quaternion); });
+  LIMBS.forEach((L, i) => L.mesh.visible = !!(a.lv & (1 << i)));
+  torso.visible = !!(a.lv & 256); if (cur.riderLean) cur.riderLean.visible = !!(a.lv & 512);
+  debris.forEach((d, k) => { d.g.visible = k < a.dn; if (!d.g.visible) return; const bb = k < b.dn ? b : a; L3(a.d, bb.d, k * 7, d.g.position); Q4(a.d, bb.d, k * 7 + 3, d.g.quaternion); });
+  pedRags.forEach((R, k) => { const o = k * 22, on = a.r[o] > 0.5; [R.head, R.torso, ...R.limbs].forEach(m => m.visible = on);
+    if (on) { for (let i = 0; i < 7; i++) { L3(a.r, b.r, o + 1 + i * 3, R.p[i]); R.q[i].copy(R.p[i]); } R.acc = 0; drawPedRag(R); } });
+  riderShadow.position.set(p[I.pel].x, 0.025, p[I.pel].z);
+}
+const rpEl = id => document.getElementById(id);
+function startReplay() {
+  if (REC.frames.length < 10 || state !== 'over') return;
+  const save = { p: p.map(v => v.clone()), q: q.map(v => v.clone()), lv: LIMBS.map(L => L.mesh.visible), tv: torso.visible,
+    d: debris.map(d => ({ pos: d.g.position.clone(), q: d.g.quaternion.clone(), vis: d.g.visible })), cur: REC.t };
+  RP = { save, t: REC.frames[0].t, t0: REC.frames[0].t, t1: REC.frames[REC.frames.length - 1].t, playing: true, speed: 1, mode: view === 1 ? 'head' : 'follow', ev: 0, drag: false };
+  state = 'replay'; over.classList.remove('show'); document.body.classList.add('replay'); rpEl('replayBar').classList.add('show'); rpEl('fly').style.display = 'none';
+  resetBoom(); lookYaw = 0; lookPitch = 0; camPos.copy(camera.position); rpUI();
+}
+function stopReplay() {
+  if (!RP) return;
+  const s = RP.save;
+  p.forEach((v, i) => v.copy(s.p[i])); q.forEach((v, i) => v.copy(s.q[i]));
+  LIMBS.forEach((L, i) => L.mesh.visible = s.lv[i]); torso.visible = s.tv;
+  debris.forEach((d, k) => { if (s.d[k]) { d.g.position.copy(s.d[k].pos); d.g.quaternion.copy(s.d[k].q); d.g.visible = s.d[k].vis; } });
+  vehicles.forEach(v => v.g.visible = v.active);
+  pedRags.forEach(R => [R.head, R.torso, ...R.limbs].forEach(m => m.visible = R.on));
+  if (cur.riderLean) cur.riderLean.visible = false;
+  RP = null; state = 'over'; document.body.classList.remove('replay'); rpEl('replayBar').classList.remove('show'); over.classList.add('show');
+}
+function rpUI() {
+  if (!RP) return;
+  rpEl('rpPlay').textContent = RP.playing ? '❚❚' : '▶';
+  rpEl('rpSpeed').textContent = RP.speed + 'x';
+  rpEl('rpMode').textContent = RP.mode === 'head' ? '머리 시점' : '머리 추적';
+  if (!RP.drag) rpEl('rpSeek').value = Math.round((RP.t - RP.t0) / Math.max(0.001, RP.t1 - RP.t0) * 1000);
+  rpEl('rpTime').textContent = (RP.t - RP.t0).toFixed(1) + ' / ' + (RP.t1 - RP.t0).toFixed(1) + 's';
+}
+function updateReplay(real) {
+  const prev = RP.t;
+  if (RP.playing && !RP.drag) { RP.t += real * RP.speed; if (RP.t >= RP.t1) { RP.t = RP.t1; RP.playing = false; } }
+  // explosions that happen between the previous and current time (playing forward only)
+  if (RP.t > prev) for (const e of REC.events) if (e.t > prev && e.t <= RP.t) explode(e.pos.clone(), e.power, {});
+  applyFrame(RP.t);
+  rpUI();
+}
+function replayCamera(dt) {
+  const hd = p[I.head];
+  if (RP.mode === 'head') {
+    _fpQ.copy(torso.quaternion).multiply(_fpTilt).multiply(_lookQ.setFromEuler(_lookE.set(lookPitch, lookYaw, 0)));
+    camera.quaternion.slerp(_fpQ, Math.min(1, dt * 14));
+    camera.position.copy(hd).add(_a.set(0, 0.04, -0.14).applyQuaternion(camera.quaternion)); camPushOut(camera.position, 0.3);
+    helmet.visible = false;
+  } else {
+    _c.set(hd.x + 1.2, hd.y + 0.9, hd.z + 2.6); orbit(_b.copy(hd), _c); camPos.lerp(_c, 1 - Math.exp(-dt * 6)); camPushOut(camPos, 0.4);
+    camera.position.copy(camPos); camera.up.set(0, 1, 0); camera.lookAt(hd); helmet.visible = torso.visible;
+  }
+  if (Math.abs(camera.fov - 70) > 0.1) { camera.fov += (70 - camera.fov) * Math.min(1, dt * 4); camera.updateProjectionMatrix(); }
+}
+rpEl('rpPlay').onclick = () => { if (!RP) return; if (!RP.playing && RP.t >= RP.t1) { RP.t = RP.t0; resetBoom(); } RP.playing = !RP.playing; rpUI(); };
+rpEl('rpRestart').onclick = () => { if (!RP) return; RP.t = RP.t0; RP.playing = true; resetBoom(); rpUI(); };
+rpEl('rpSpeed').onclick = () => { if (!RP) return; RP.speed = RP.speed === 1 ? 0.25 : RP.speed === 0.25 ? 0.5 : 1; rpUI(); };
+rpEl('rpMode').onclick = () => { if (!RP) return; RP.mode = RP.mode === 'head' ? 'follow' : 'head'; lookYaw = lookPitch = 0; rpUI(); };
+rpEl('rpExit').onclick = stopReplay;
+rpEl('rpSeek').addEventListener('pointerdown', () => { if (RP) RP.drag = true; });
+rpEl('rpSeek').addEventListener('input', e => { if (!RP) return; RP.t = RP.t0 + (+e.target.value / 1000) * (RP.t1 - RP.t0); resetBoom(); });
+for (const ev of ['pointerup', 'change']) rpEl('rpSeek').addEventListener(ev, () => { if (RP) RP.drag = false; });
+rpEl('replayBtn').onclick = startReplay;
+
 function frame(now) {
   requestAnimationFrame(frame);
   // game time always follows real time: a slow frame is simulated in several sub-steps instead of slowing the game down
@@ -61459,12 +61566,17 @@ function frame(now) {
   if (state === 'title') return;
   if (state === 'garage') { updateGarage(real); drawFX(); renderer.render(gScene, gCam); return; }
   if (paused) { renderer.render(scene, camera); return; }
+  if (state === 'replay') {
+    updateReplay(real); updateBoom(real * (RP ? RP.speed : 1)); updateScenery(0);
+    drawRider(); replayCamera(real); drawFX(); updateSun(); renderer.render(scene, camera); return;
+  }
   for (let k = 0; k < nSub; k++) {
     if (state === 'ride') updateRide(dt);
     else if (state === 'crash') updateCrash(dt);
     else if (state === 'over') updateOver(dt);
     updateScenery(dt);
     updateBoom(state === 'crash' ? dt * curTs : dt);
+    recFrame(state === 'crash' ? dt * curTs : dt);
   }
   drawRider();
   updateCamera(real);
