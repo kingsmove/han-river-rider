@@ -59823,12 +59823,31 @@ MINS.forEach(([a, b, k]) => cons.push({ a: I[a], b: I[b], r: poseLocal[I[a]].dis
 cons.push({ a: I.head, b: I.pel, r: poseLocal[I.head].distanceTo(poseLocal[I.pel]) * 0.8, k: 0.8, min: true, s: 1 });
 const p = PN.map(() => new V3()), q = PN.map(() => new V3());
 
-const suit = M(0x2b2d33), suit2 = M(0x3a3d45), boot = M(0x17181b);
-const torso = new THREE.Mesh(BOX, suit); scene.add(torso);
+const suit = M(0x25272c), suit2 = M(0x2d3036), boot = M(0x141518);
+const armorM = M(0x6c7077), stripeM = M(0x8d929a);
+const torsoGeo = new THREE.CylinderGeometry(0.72, 0.56, 1, 4); torsoGeo.rotateY(Math.PI / 4); // chest wider than waist
+const torso = new THREE.Mesh(torsoGeo, suit); scene.add(torso);
 const helmet = new THREE.Group(); scene.add(helmet);
-{ const h = new THREE.Mesh(new THREE.IcosahedronGeometry(0.19, 1), M(0xf3f3f3)); helmet.add(h); box(helmet, 0.26, 0.1, 0.06, M(0x20242c), 0, 0.0, -0.17); box(helmet, 0.05, 0.14, 0.2, M(0xd8282a), 0, 0.12, 0.02); }
+{ const shellM = M(0xf2f3f5); const h = new THREE.Mesh(new THREE.IcosahedronGeometry(0.17, 1), shellM); h.scale.set(1, 1.06, 1.15); h.position.y = 0.02; helmet.add(h);
+  const vis = box(helmet, 0.27, 0.085, 0.07, M(0x14171d), 0, 0.02, -0.165); vis.rotation.x = 0.12;   // dark visor
+  box(helmet, 0.06, 0.03, 0.16, M(0xb5b9bf), 0, 0.2, -0.02);                                        // top vent
+  const chin = box(helmet, 0.22, 0.08, 0.1, shellM, 0, -0.08, -0.15); chin.rotation.x = -0.35;       // chin bar
+  box(helmet, 0.2, 0.06, 0.2, M(0x1a1b1f), 0, -0.15, 0.01); }                                        // neck collar
 const LIMBS = [['ls', 'le', 0.14, suit2], ['le', 'lh', 0.12, suit], ['rs', 're', 0.14, suit2], ['re', 'rh', 0.12, suit], ['lhip', 'lk', 0.18, suit], ['lk', 'lf', 0.15, boot], ['rhip', 'rk', 0.18, suit], ['rk', 'rf', 0.15, boot]]
-  .map(([a, b, t, m]) => { const mesh = new THREE.Mesh(BOX, m); scene.add(mesh); return { a: I[a], b: I[b], t, mesh }; });
+  .map(([a, b, t, m], i) => {
+    const taper = [0.82, 0.74, 0.82, 0.74, 0.75, 0.72, 0.75, 0.72][i]; // end (b) thinner than start (a)
+    const mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.5 * taper, 0.5, 1, 7), m); scene.add(mesh); return { a: I[a], b: I[b], t: t * 1.05, mesh }; });
+// armor / detail pieces that follow the ragdoll
+const RX = {
+  shL: box(scene, 0.17, 0.09, 0.19, armorM, 0, 0, 0), shR: box(scene, 0.17, 0.09, 0.19, armorM, 0, 0, 0),
+  knL: new THREE.Mesh(new THREE.IcosahedronGeometry(0.085, 0), armorM), knR: new THREE.Mesh(new THREE.IcosahedronGeometry(0.085, 0), armorM),
+  btL: box(scene, 0.13, 0.13, 0.28, boot, 0, 0, 0), btR: box(scene, 0.13, 0.13, 0.28, boot, 0, 0, 0),
+  belt: box(scene, 0.4, 0.07, 0.27, M(0x101113), 0, 0, 0), back: box(scene, 0.2, 0.22, 0.04, M(0x44484f), 0, 0, 0),
+  stL: box(scene, 0.025, 0.36, 0.02, stripeM, 0, 0, 0), stR: box(scene, 0.025, 0.36, 0.02, stripeM, 0, 0, 0), zip: box(scene, 0.02, 0.36, 0.02, stripeM, 0, 0, 0),
+};
+scene.add(RX.knL, RX.knR);
+const _rq = new THREE.Quaternion(), _ro = new V3();
+function placeRX(m, base, ox, oy, oz, vis) { _ro.set(ox, oy, oz).applyQuaternion(torso.quaternion); m.position.copy(base).add(_ro); m.quaternion.copy(torso.quaternion); m.visible = vis; }
 const riderShadow = blob(0.9, 1.4, true); scene.add(riderShadow); riderShadow.visible = false;
 const _a = new V3(), _b = new V3(), _c = new V3(), _m = new THREE.Matrix4(), UP = new V3(0, 1, 0);
 function drawRider() {
@@ -59843,6 +59862,12 @@ function drawRider() {
   _m.makeBasis(right, up, fw); torso.quaternion.setFromRotationMatrix(_m);
   torso.position.addVectors(p[I.neck], p[I.pel]).multiplyScalar(0.5); torso.scale.set(0.44, tl + 0.12, 0.27);
   helmet.position.copy(p[I.head]); helmet.quaternion.copy(torso.quaternion);
+  { const tv = torso.visible, mid = _c.addVectors(p[I.neck], p[I.pel]).multiplyScalar(0.5);
+    placeRX(RX.shL, p[I.ls], -0.03, 0.04, 0, tv && LIMBS[0].mesh.visible); placeRX(RX.shR, p[I.rs], 0.03, 0.04, 0, tv && LIMBS[2].mesh.visible);
+    placeRX(RX.belt, p[I.pel], 0, 0.06, 0, tv); placeRX(RX.back, mid, 0, 0.06, 0.15, tv);
+    placeRX(RX.stL, mid, -0.13, 0.02, -0.15, tv); placeRX(RX.stR, mid, 0.13, 0.02, -0.15, tv); placeRX(RX.zip, mid, 0, 0.02, -0.16, tv);
+    placeRX(RX.knL, p[I.lk], 0, 0.02, -0.07, LIMBS[4].mesh.visible); placeRX(RX.knR, p[I.rk], 0, 0.02, -0.07, LIMBS[6].mesh.visible);
+    placeRX(RX.btL, p[I.lf], 0, 0.0, -0.06, LIMBS[5].mesh.visible); placeRX(RX.btR, p[I.rf], 0, 0.0, -0.06, LIMBS[7].mesh.visible); }
   if (typeof gloves !== 'undefined') for (const g of gloves) { g.m.position.copy(p[g.i]); g.m.quaternion.copy(torso.quaternion); g.m.visible = LIMBS[g.i === I.lh ? 1 : 3].mesh.visible; g.m.material = LIMBS[g.i === I.lh ? 1 : 3].mesh.material; }
 }
 
