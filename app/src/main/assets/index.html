@@ -59999,6 +59999,7 @@ function buildVehicle(type, idx) {
   .forEach((t, i) => vehicles.push(buildVehicle(t, i)));
 
 function place(v, lane, z, kmh) {
+  if (v.body.userData.c0) { v.body.color.copy(v.body.userData.c0); v.body.userData.c0 = null; }
   v.active = true; v.g.visible = true; v.lane = v.tLane = lane; v.x = v.px = laneX(lane); v.z = z; v.vx = 0;
   v.base = (kmh ?? rand(...TYPES[v.type].spd)) * KMH; v.v = v.base; v.lc = 0; v.blink = 0; v.decT = rand(2, 6); v.hit = false; v.hitT = 0;
   v.g.rotation.y = 0;
@@ -60033,7 +60034,7 @@ function reset() {
   camPos.set(camX, 2.0, P.z + 4.8); camLook.set(camX, 1.0, P.z - 16);
   P.tuck = 0.3;
   for (const k in inp) inp[k] = false;
-  resetPeople(); resetGore(); fatal = false; maxImp = 0; document.getElementById('fly').style.display = 'none';
+  resetPeople(); resetBoom(); resetGore(); fatal = false; maxImp = 0; document.getElementById('fly').style.display = 'none';
   restoreBikeParts();
   P.leanFast = 0; P.near = 0; poseRider(0.016);
 }
@@ -60282,6 +60283,7 @@ function crash(kind, veh, closing, side = 1) {
   if (cur.cfg.car) { B.yawV = rand(-1, 1) * (2 + crashKmh / 60); B.rollV *= 0.5; for (let i = 0; i < PN.length; i++) { p[i].y += 0.45; q[i].y += 0.45; } }
   if (cur.cfg.board) { cur.riderLean.visible = false; setRagVis(true); B.vel.add(_a.set(rand(-2, 2), 0, 3)); B.rollV *= 0.6; }
   detachCargo(V);
+  crashBoom(veh, closing);
 }
 function pushOut(pos, vel, hw, hl, v) {
   const dx = pos.x - v.x, dz = pos.z - v.z, ox = v.hw + hw - Math.abs(dx), oz = v.hl + hl - Math.abs(dz);
@@ -60390,7 +60392,7 @@ function stepRagdoll(h) {
 }
 function updateCrash(dt) {
   crashReal += dt;
-  const ts = crashReal < 0.9 ? 0.22 : crashReal < 1.6 ? 0.22 + (crashReal - 0.9) / 0.7 * 0.78 : 1;
+  const ts = crashReal < 0.9 ? 0.22 : crashReal < 1.6 ? 0.22 + (crashReal - 0.9) / 0.7 * 0.78 : 1; curTs = ts;
   const gdt = dt * ts;
   focusZ = p[I.pel].z;
   updateTraffic(gdt); updatePeople(gdt, false); updatePolice(gdt);
@@ -60452,6 +60454,7 @@ function updateCamera(dt) {
   } else {
     const pel = p[I.pel];
     camPos.lerp(_a.set(pel.x * 0.85, Math.max(2.2, pel.y + 2.6), pel.z + 7.5), k);
+    if (camKick > 0) camPos.add(_b.set(rand(-1, 1), rand(-1, 1), rand(-1, 1)).multiplyScalar(camKick * 0.6));
     camLook.lerp(_b.set(pel.x, pel.y * 0.6 + 0.3, pel.z - 2), Math.min(1, k * 1.6));
     fov = camera.fov;
   }
@@ -60732,6 +60735,95 @@ function resetPeople() {
   for (const p of peds) { p.st = 'off'; p.g.visible = false; }
   for (const zs of zoneSets) { zs.k = -1; zs.peds = []; }
   document.getElementById('wanted').style.display = 'none';
+}
+
+// ---------- low-poly explosions (STORMWING style): fireball chunks, smoke chunks, embers, dust ring ----------
+const BOOM_N = { fire: 260, smoke: 220, ember: 260, dust: 120 };
+const boomGeo = new THREE.IcosahedronGeometry(1, 0);
+const fireMat = new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0xc8460c, emissiveIntensity: 0.7, flatShading: true });
+const smokeMat = new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true });
+const emberMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+const mkIM = (geo, mat, n) => { const m = new THREE.InstancedMesh(geo, mat, n); m.frustumCulled = false; m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); scene.add(m); return m; };
+const BM = { fire: mkIM(boomGeo, fireMat, BOOM_N.fire), smoke: mkIM(boomGeo, smokeMat, BOOM_N.smoke), ember: mkIM(BOX, emberMat, BOOM_N.ember), dust: mkIM(boomGeo, smokeMat, BOOM_N.dust) };
+const BP = {};
+for (const k in BOOM_N) { BP[k] = { head: 0, list: Array.from({ length: BOOM_N[k] }, () => ({ on: false, p: new V3(), v: new V3(), r: new V3(), rv: new V3(), age: 0, life: 1, size: 1 })) }; }
+const boomLight = new THREE.PointLight(0xff8a2a, 0, 70, 1.6); scene.add(boomLight);
+let boomLightT = 0, camKick = 0, curTs = 1;
+const burners = [];
+function bSpawn(kind, pos, vel, life, size) {
+  const B = BP[kind], o = B.list[B.head]; B.head = (B.head + 1) % B.list.length;
+  o.on = true; o.p.copy(pos); o.v.copy(vel); o.age = 0; o.life = life; o.size = size;
+  o.r.set(rand(0, 6), rand(0, 6), rand(0, 6)); o.rv.set(rand(-3, 3), rand(-3, 3), rand(-3, 3));
+}
+const _bv = new V3(), _bp = new V3();
+function rndDir(out) { do { out.set(rand(-1, 1), rand(-1, 1), rand(-1, 1)); } while (out.lengthSq() > 1 || out.lengthSq() < 0.05); return out.normalize(); }
+function explode(pos, power = 1, opts = {}) {
+  const wet = pos.x > WX, nf = Math.round(13 * power), ns = Math.round(8 * power);
+  for (let i = 0; i < nf; i++) { rndDir(_bv); _bv.y = Math.abs(_bv.y) * 0.8 + 0.2; bSpawn('fire', _bp.copy(pos).addScaledVector(_bv, rand(0, 0.8) * power), _bv.multiplyScalar(rand(3, 9) * power).add(opts.vel || _b.set(0, 0, 0)), rand(0.5, 0.95), rand(0.35, 0.75) * power); }
+  for (let i = 0; i < ns; i++) { rndDir(_bv); _bv.y = Math.abs(_bv.y); bSpawn('smoke', _bp.copy(pos).addScaledVector(_bv, rand(0, 1.2) * power), _bv.multiplyScalar(rand(1, 3) * power).add(_b.set(0, rand(2.5, 5), 0)), rand(2, 3.4), rand(0.4, 0.75) * power); }
+  for (let i = 0; i < Math.round(36 * power); i++) { rndDir(_bv); _bv.y = Math.abs(_bv.y) + 0.3; bSpawn('ember', pos, _bv.multiplyScalar(rand(7, 18) * Math.sqrt(power)), rand(0.8, 1.8), rand(0.08, 0.16)); }
+  if (wet) emitSplash(pos, 18 * power);
+  else if (pos.y < 2.5) for (let i = 0; i < Math.round(14 * power); i++) { const a = i / Math.round(14 * power) * Math.PI * 2 + rand(-0.2, 0.2); bSpawn('dust', _bp.set(pos.x + Math.cos(a), 0.4, pos.z + Math.sin(a)), _bv.set(Math.cos(a), 0.08, Math.sin(a)).multiplyScalar(rand(7, 12) * Math.sqrt(power)), rand(1.2, 1.9), rand(0.3, 0.5) * power); }
+  boomLight.position.copy(pos).y += 1.5; boomLightT = 0.45 * power; camKick = Math.max(camKick, 0.35 * power);
+  // blast pushes the ragdoll(s)
+  const pushRag = (pp, qq, n) => { for (let i = 0; i < n; i++) { const d = _bv.subVectors(pp[i], pos), L = d.length(); if (L < 7 * power) qq[i].addScaledVector(d.multiplyScalar(1 / (L + 0.5)), -(9 * power * (1 - L / (7 * power)) + 2) * H); } };
+  if (state === 'crash' || state === 'over') pushRag(p, q, PN.length);
+  for (const R of pedRags) if (R.on) pushRag(R.p, R.q, 7);
+  if (opts.burnOn) burners.push({ get: opts.burnOn, t: opts.burnT ?? 6, acc: 0, k: power });
+}
+const SMOKE_C = new THREE.Color(), FIRE_C = new THREE.Color();
+const FIRE_STOPS = [new THREE.Color(0xfff4c2), new THREE.Color(0xffd23a), new THREE.Color(0xff7a1a), new THREE.Color(0xd8281a), new THREE.Color(0x5a1408)];
+function updateBoom(dt) {
+  if (dt <= 0) return;
+  for (const b of burners) { // lingering fire on wrecks
+    if (b.t <= 0) continue; b.t -= dt; b.acc += dt;
+    while (b.acc > 0.07) { b.acc -= 0.07; const at = b.get(); if (!at) { b.t = 0; break; }
+      bSpawn('fire', _bp.copy(at).add(_b.set(rand(-0.6, 0.6), rand(0, 0.5), rand(-0.6, 0.6))), _bv.set(rand(-0.5, 0.5), rand(1.5, 3), rand(-0.5, 0.5)), rand(0.4, 0.75), rand(0.22, 0.42) * Math.min(1.3, b.k) * Math.min(1, b.t / 2 + 0.3));
+      if (Math.random() < 0.55) bSpawn('smoke', _bp.copy(at).add(_b.set(0, 1, 0)), _bv.set(rand(-0.4, 0.4), rand(2, 3.5), rand(-0.4, 0.4)), rand(2.2, 3.5), rand(0.28, 0.5)); }
+  }
+  for (const kind in BP) {
+    const im = BM[kind], L = BP[kind].list;
+    for (let i = 0; i < L.length; i++) {
+      const o = L[i];
+      if (!o.on) { _mx.makeScale(0, 0, 0); im.setMatrixAt(i, _mx); continue; }
+      o.age += dt; const t = o.age / o.life;
+      if (t >= 1) { o.on = false; _mx.makeScale(0, 0, 0); im.setMatrixAt(i, _mx); continue; }
+      let s = o.size;
+      if (kind === 'fire') { o.v.multiplyScalar(Math.exp(-3.2 * dt)); o.v.y += 1.6 * dt; s *= t < 0.18 ? 0.5 + t / 0.18 * 0.7 : 1.2 * (1 - (t - 0.18) / 0.82) + 0.05;
+        const f = t * 4, k = Math.min(3, Math.floor(f)); FIRE_C.copy(FIRE_STOPS[k]).lerp(FIRE_STOPS[k + 1], f - k); im.setColorAt(i, FIRE_C); }
+      else if (kind === 'smoke') { o.v.multiplyScalar(Math.exp(-1.1 * dt)); o.v.y += 0.6 * dt; o.v.x += 0.9 * dt; s *= 0.6 + t * 1.5; if (t > 0.7) s *= 1 - (t - 0.7) / 0.3;
+        const d = 0.16 - t * 0.06; SMOKE_C.setRGB(d * 1.3, d * 1.05, d * 0.9); im.setColorAt(i, SMOKE_C); }
+      else if (kind === 'dust') { o.v.multiplyScalar(Math.exp(-2.4 * dt)); o.v.y += 0.4 * dt; s *= 0.7 + t * 1.4; if (t > 0.6) s *= 1 - (t - 0.6) / 0.4;
+        SMOKE_C.setRGB(0.55, 0.47, 0.36); im.setColorAt(i, SMOKE_C); }
+      else { o.v.y -= 9.8 * dt; o.v.multiplyScalar(Math.exp(-0.6 * dt)); if (o.p.y < floorY(o.p.x) + 0.05 && o.v.y < 0) { o.v.y *= -0.3; o.v.x *= 0.6; o.v.z *= 0.6; }
+        FIRE_C.setRGB(1, 0.85 - t * 0.6, 0.35 - t * 0.3); im.setColorAt(i, FIRE_C); }
+      o.p.addScaledVector(o.v, dt); o.r.addScaledVector(o.rv, dt);
+      if (kind !== 'ember' && o.p.y < floorY(o.p.x) + s * 0.4) o.p.y = floorY(o.p.x) + s * 0.4;
+      _q0.setFromEuler(_eu.set(o.r.x, o.r.y, o.r.z));
+      if (kind === 'ember') _s0.set(s, s, s * (1 + o.v.length() * 0.12)); else _s0.set(s, s * 0.85, s);
+      _mx.compose(o.p, _q0, _s0); im.setMatrixAt(i, _mx);
+    }
+    im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true;
+  }
+  _q0.identity();
+  if (boomLightT > 0) { boomLightT -= dt; boomLight.intensity = Math.max(0, boomLightT) * 260; } else boomLight.intensity = 0;
+  camKick = Math.max(0, camKick - dt * 0.8);
+}
+const _eu = new THREE.Euler();
+function resetBoom() {
+  for (const k in BP) BP[k].list.forEach(o => o.on = false);
+  burners.length = 0; boomLightT = 0; boomLight.intensity = 0; camKick = 0; updateBoom(1e-4);
+}
+// decide whether a crash blows up: big closing speed or very high speed
+function crashBoom(veh, closing) {
+  const big = closing >= 22 || crashKmh >= 170;
+  if (!big) return;
+  const pw = clamp(Math.max(closing / 30, crashKmh / 240), 0.8, 1.6);
+  const at = new V3(P.x, 0.8, P.z);
+  explode(at, pw, { burnOn: () => _c.set(B.pos.x, 0.5 + bike.position.y, B.pos.z), burnT: 7 });
+  if (veh && veh.g && veh.active && !veh.rail && pw > 1.25) { // the hit vehicle goes up too, a beat later
+    setTimeout(() => { if (!veh.active) return; explode(new V3(veh.x, veh.h * 0.5, veh.z), pw * (veh.type === 'truck' ? 1.3 : 1.0), { burnOn: () => veh.active ? _a.set(veh.x, veh.h * 0.6, veh.z) : null, burnT: 9 }); if (!veh.body.userData.c0) veh.body.userData.c0 = veh.body.color.clone(); veh.body.color.multiplyScalar(0.35); }, 260);
+  }
 }
 
 // ---------- 1st-person cockpit: gauge + gloves ----------
@@ -61060,6 +61152,7 @@ function frame(now) {
   else if (state === 'crash') updateCrash(dt);
   else if (state === 'over') updateOver(dt);
   updateScenery();
+  updateBoom(state === 'crash' ? dt * curTs : state === 'garage' || state === 'title' ? 0 : dt);
   drawRider();
   updateCamera(dt);
   updateHUD();
