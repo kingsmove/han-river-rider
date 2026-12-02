@@ -60189,7 +60189,7 @@ function updateDyn(v, dt) {
   }
 }
 function place(v, lane, z, kmh) {
-  v.dyn = null; v.wob = 0; v.g.rotation.set(0, 0, 0); v.g.position.y = 0;
+  v.dyn = null; v.sway = v.swayV = v.tilt = v.tiltV = v.pushV = 0; v.contactT = 0; v.g.rotation.set(0, 0, 0); v.g.position.y = 0;
   if (v.body.userData.c0) { v.body.color.copy(v.body.userData.c0); v.body.userData.c0 = null; }
   v.active = true; v.g.visible = true; v.lane = v.tLane = lane; v.x = v.px = laneX(lane); v.z = z; v.vx = 0;
   v.base = (kmh ?? rand(...TYPES[v.type].spd)) * KMH; v.v = v.base; v.lc = 0; v.blink = 0; v.decT = rand(2, 6); v.hit = false; v.hitT = 0;
@@ -60360,7 +60360,15 @@ function updateTraffic(dt) {
     v.bk[0].material = v.blink === -1 && on ? v.bl : v.blOff; v.bk[1].material = v.blink === 1 && on ? v.bl : v.blOff;
     if (v.hit) { v.bk[0].material = v.bk[1].material = on ? v.bl : v.blOff; } // hazard lights
     v.g.position.set(v.x, 0, v.z);
-    if (v.wob > 0) { v.wob = Math.max(0, v.wob - dt); v.g.rotation.z = Math.sin(clock * 24) * 0.07 * v.wob; v.g.rotation.x = Math.sin(clock * 17) * 0.03 * v.wob; } else if (v.g.rotation.z) v.g.rotation.z = v.g.rotation.x = 0;
+    // one smooth sway after a nudge (damped spring), drifting back to the lane center
+    if (v.swayV || v.sway || v.tiltV || v.tilt || v.pushV) {
+      v.swayV += (-v.sway * 26 - v.swayV * 5.5) * dt; v.sway += v.swayV * dt;
+      v.tiltV += (-v.tilt * 30 - v.tiltV * 6) * dt; v.tilt += v.tiltV * dt;
+      v.x += v.pushV * dt; v.pushV *= Math.exp(-3.5 * dt);
+      if (Math.abs(v.sway) + Math.abs(v.swayV) + Math.abs(v.tilt) + Math.abs(v.tiltV) + Math.abs(v.pushV) < 0.002) v.sway = v.swayV = v.tilt = v.tiltV = v.pushV = 0;
+      v.g.rotation.z = v.sway; v.g.rotation.x = v.tilt; v.g.position.x = v.x;
+    }
+    if (v.lc === 0 && !v.pushV && Math.abs(v.x - laneX(v.lane)) > 0.02) v.x += (laneX(v.lane) - v.x) * Math.min(1, dt * 0.8);
     if (v.z > focusZ + 90 || v.z < focusZ - 480) { v.active = false; v.g.visible = false; }
   }
   // spawning (never in view: far ahead in fog, or behind the camera)
@@ -60432,11 +60440,11 @@ function updateRide(dt) {
       const closing = dz > 0 ? P.v - v.v : v.v - P.v;
       if (closing > 5.5 && !v.police) { crash(dz > 0 ? 'front' : 'rear', v, closing); return; }
       if (dz > 0) { P.z = v.z + v.hl + cur.hl + 0.01; P.v = Math.min(P.v, v.v - 0.5); } else { P.z = v.z - v.hl - cur.hl - 0.01; P.v = Math.max(P.v, v.v + 0.5); }
-      P.shake = 0.4; v.wob = Math.max(v.wob || 0, 0.7);
+      P.shake = 0.4; if (!(v.contactT > clock)) { v.tiltV += (dz > 0 ? -1 : 1) * 0.5; v.contactT = clock + 0.4; }
     } else {
       const s = Math.sign(dx) || 1, closing = -(P.vx - v.vx) * s, dl = Math.abs(P.v - v.v);
       if (!v.police && (closing > 4.2 || (closing > 1.6 && dl > 12))) { crash('side', v, closing, s); return; }
-      P.x = v.x + s * (v.hw + cur.hw + 0.01); P.vx = v.vx + s * 1.8; P.v *= 0.97; P.shake = 0.5; v.wob = Math.max(v.wob || 0, 0.9); if (!v.dyn && !v.police) v.x -= s * 0.15;
+      P.x = v.x + s * (v.hw + cur.hw + 0.01); P.vx = v.vx + s * 1.8; P.v *= 0.97; P.shake = 0.5; if (!(v.contactT > clock) && !v.dyn && !v.police) { v.swayV += s * 0.9; v.pushV = -s * 1.4; v.contactT = clock + 0.4; }
     }
   }
   updatePeople(dt, true); if (state !== 'ride') return;
