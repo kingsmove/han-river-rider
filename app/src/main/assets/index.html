@@ -60597,7 +60597,19 @@ function updateOver(dt) { // keep scene alive behind result card
 }
 
 // ---------- camera ----------
+const _fpQ = new THREE.Quaternion(), _fpTilt = new THREE.Quaternion().setFromAxisAngle(new V3(1, 0, 0), 0.75);
 function updateCamera(dt) {
+  if (view === 1 && (state === 'crash' || state === 'over') && !wasBusted) { // 1st person stays in the rider's head while tumbling
+    _fpQ.copy(torso.quaternion).multiply(_fpTilt);
+    camera.quaternion.slerp(_fpQ, Math.min(1, dt * 14));
+    camera.position.copy(p[I.head]).add(_a.set(0, 0.04, -0.14).applyQuaternion(camera.quaternion));
+    const flY = floorY(camera.position.x) + 0.12; if (camera.position.y < flY) camera.position.y = flY;
+    if (camKick > 0) camera.position.add(_b.set(rand(-1, 1), rand(-1, 1), rand(-1, 1)).multiplyScalar(camKick * 0.25));
+    helmet.visible = false; gaugeG.visible = false;
+    if (Math.abs(camera.fov - 80) > 0.1) { camera.fov += (80 - camera.fov) * Math.min(1, dt * 4); camera.updateProjectionMatrix(); }
+    camPos.copy(camera.position); camLook.copy(camera.position).add(_b.set(0, 0, -5).applyQuaternion(camera.quaternion));
+    return;
+  }
   const k = 1 - Math.exp(-dt * 5);
   let fov = 62;
   if (state === 'ride' || state === 'menu' || wasBusted) {
