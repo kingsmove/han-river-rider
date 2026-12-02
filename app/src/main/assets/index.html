@@ -60718,10 +60718,10 @@ function updateCamera(dt) {
   camera.position.copy(camPos); camera.up.set(0, 1, 0); camera.lookAt(camLook); // no roll: horizon stays level
   if (Math.abs(camera.fov - fov) > 0.01) { camera.fov += (fov - camera.fov) * Math.min(1, dt * 4); camera.updateProjectionMatrix(); }
 }
-function updateScenery() {
-  updateZones(1 / 60); updateWantedHUD(1 / 60);
+function updateScenery(dt = 1 / 60) {
+  updateZones(dt); updateWantedHUD(dt);
   followers.position.z = Math.round(focusZ / 12) * 12 - 300;
-  updateWater(clock); updateSplash(1 / 60);
+  updateWater(clock); updateSplash(dt);
   far.position.z = focusZ;
   for (const g of segs) { if (g.position.z > focusZ + 40) { g.position.z -= NSEG * SEG; dressSeg(g); } }
 }
@@ -61417,17 +61417,21 @@ document.getElementById('tStart').onclick = () => { document.getElementById('tit
 let last = performance.now();
 function frame(now) {
   requestAnimationFrame(frame);
-  const dt = Math.min(0.05, (now - last) / 1000); last = now; clock += dt;
+  // game time always follows real time: a slow frame is simulated in several sub-steps instead of slowing the game down
+  const real = Math.min(0.25, Math.max(0, (now - last) / 1000)); last = now; clock += real;
+  const nSub = Math.max(1, Math.ceil(real / 0.034)), dt = real / nSub;
   if (state === 'title') return;
-  if (state === 'garage') { updateGarage(dt); drawFX(); renderer.render(gScene, gCam); return; }
+  if (state === 'garage') { updateGarage(real); drawFX(); renderer.render(gScene, gCam); return; }
   if (paused) { renderer.render(scene, camera); return; }
-  if (state === 'ride') updateRide(dt);
-  else if (state === 'crash') updateCrash(dt);
-  else if (state === 'over') updateOver(dt);
-  updateScenery();
-  updateBoom(state === 'crash' ? dt * curTs : state === 'garage' || state === 'title' ? 0 : dt);
+  for (let k = 0; k < nSub; k++) {
+    if (state === 'ride') updateRide(dt);
+    else if (state === 'crash') updateCrash(dt);
+    else if (state === 'over') updateOver(dt);
+    updateScenery(dt);
+    updateBoom(state === 'crash' ? dt * curTs : dt);
+  }
   drawRider();
-  updateCamera(dt);
+  updateCamera(real);
   updateHUD();
   drawFX();
   updateSun();
