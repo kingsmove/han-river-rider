@@ -59955,48 +59955,127 @@ function resetGore() {
 }
 
 // ---------- vehicles ----------
-const TYPES = { car: { len: 4.4, w: 1.8, h: 1.5, spd: [96, 126] }, suv: { len: 4.8, w: 1.95, h: 1.9, spd: [92, 120] }, truck: { len: 7.6, w: 2.45, h: 3.75, spd: [72, 90] } };
-const CAR_COL = [0xf4f4f4, 0x8a8f98, 0xc8342f, 0x2d3a5c, 0x5a6270, 0xdadada, 0x1f2a44, 0x3d4a66];
-const TRUCK_COL = [0x1f5fd6, 0x2f8a4c, 0xe2e2e2, 0x1f5fd6];
+const TYPES = {
+  car: { len: 4.6, w: 1.82, h: 1.47, spd: [96, 126] }, taxi: { len: 4.6, w: 1.82, h: 1.47, spd: [92, 122] },
+  police: { len: 4.6, w: 1.82, h: 1.47, spd: [100, 130] }, suv: { len: 4.7, w: 1.92, h: 1.76, spd: [92, 120] },
+  truck: { len: 7.4, w: 2.3, h: 3.3, spd: [72, 90] }, bus: { len: 11, w: 2.5, h: 3.2, spd: [70, 88] },
+};
+const CAR_COL = [0x8a8e95, 0xf2f2f2, 0x2b2f38, 0xb8bcc2, 0x7a2329, 0x2d3d5c, 0xe8e8e8, 0x5c6168];
 const vehicles = [];
+const TRUCK_COL = [0x1f4fc4, 0x1f4fc4, 0x2f6a3c, 0xd9dadc];
+// --- helpers: side-profile extrusion (u = 0 rear .. L front, v = height), extruded across the width
+function profileGeo(pts, width, arches, bevel = 0.025) {
+  const s = new THREE.Shape(); s.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length; i++) s.lineTo(pts[i][0], pts[i][1]);
+  if (arches) { // bottom edge from front to rear, arching over the wheels
+    const front = pts[pts.length - 1];
+    for (const [cu, r] of arches) { s.lineTo(cu + r, front[1]); s.absarc(cu, front[1] + 0.02, r, 0, Math.PI, false); }
+  }
+  s.closePath();
+  const g = new THREE.ExtrudeGeometry(s, { depth: width - bevel * 2, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 1, curveSegments: 6 });
+  g.translate(0, 0, -(width - bevel * 2) / 2);
+  return g;
+}
+function addProfile(parent, pts, width, mat, L, arches, bevel) {
+  const m = new THREE.Mesh(profileGeo(pts, width, arches, bevel), mat);
+  m.rotation.y = Math.PI / 2; m.position.z = L / 2; parent.add(m); return m; // +u -> -z (forward)
+}
+const P2 = (u, L) => L / 2 - u; // profile u -> local z
+function quadAt(parent, mat, u0, v0, u1, v1, L, width, z = 0) { // slanted glass panel between two profile points
+  const du = u1 - u0, dv = v1 - v0, len = Math.hypot(du, dv);
+  const m = box(parent, width, 0.02, len, mat, 0, (v0 + v1) / 2, P2((u0 + u1) / 2, L));
+  m.rotation.x = Math.atan2(dv, du); return m;
+}
+function sideWindows(parent, mat, polys, L, halfW) {
+  for (const side of [-1, 1]) for (const poly of polys) {
+    const s = new THREE.Shape(); poly.forEach(([u, v], i) => i ? s.lineTo(P2(u, L) * -side, v) : s.moveTo(P2(u, L) * -side, v));
+    const m = new THREE.Mesh(new THREE.ShapeGeometry(s), mat); m.rotation.y = side * Math.PI / 2; m.position.x = side * halfW; parent.add(m);
+  }
+}
+const tireM = M(0x1a1b1e), rimM = M(0xa9adb3), darkTrim = M(0x1e2024), glassM = new THREE.MeshLambertMaterial({ color: 0x1b2433, side: THREE.DoubleSide, flatShading: true });
+function wheel(parent, r, w, x, y, z, rimCol) {
+  const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g);
+  const t = new THREE.Mesh(new THREE.CylinderGeometry(r, r, w, 14), tireM); t.rotation.z = Math.PI / 2; g.add(t);
+  const rim = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.62, r * 0.62, w + 0.02, 10), rimCol || rimM); rim.rotation.z = Math.PI / 2; g.add(rim);
+  for (let k = 0; k < 5; k++) { const sp = box(g, w + 0.03, r * 0.95, 0.06, darkTrim, 0, 0, 0); sp.rotation.x = k * Math.PI / 5; }
+  box(g, w + 0.05, r * 0.25, r * 0.25, rimM, 0, 0, 0);
+  return g;
+}
+function lightBar(parent, mat, u, v, L, w, h, gap) { // pair of tail lights at the rear corners
+  const out = [];
+  for (const s of [-1, 1]) out.push(box(parent, w, h, 0.05, mat, s * gap, v, P2(u, L) + 0.02));
+  return out;
+}
 function buildVehicle(type, idx) {
   const t = TYPES[type], g = new THREE.Group(), L = t.len, W = t.w;
-  const body = new THREE.MeshLambertMaterial({ color: type === 'truck' ? TRUCK_COL[idx % 4] : CAR_COL[idx % CAR_COL.length], flatShading: true });
-  const glass = 0x1c2948, tire = 0x1b1b1d, red = M(0xe02a2a);
-  const bl = new THREE.MeshBasicMaterial({ color: 0xffa31a }), blOff = M(0x8a5a1a);
-  let ly;
-  if (type === 'truck') {
-    box(g, W * 0.9, 0.4, L - 0.4, 0x2b2c30, 0, 0.78, 0);
-    box(g, W, 2.15, 1.9, body, 0, 1.78, -L / 2 + 0.95);
-    box(g, W * 0.86, 0.7, 0.05, glass, 0, 2.3, -L / 2 - 0.01);
-    for (const s of [-1, 1]) box(g, 0.05, 0.6, 0.9, glass, s * (W / 2 + 0.01), 2.3, -L / 2 + 0.7);
-    const cz = (-L / 2 + 2.1 + L / 2) / 2, cl = L - 2.1;
-    box(g, W, 2.7, cl, body, 0, 2.38, cz);
-    box(g, W + 0.06, 0.14, 0.14, 0xb9bdc3, 0, 3.73, L / 2); box(g, W + 0.06, 0.14, 0.14, 0xb9bdc3, 0, 1.03, L / 2);
-    for (const s of [-1, 1]) { box(g, 0.14, 2.7, 0.14, 0xb9bdc3, s * W / 2, 2.38, L / 2); box(g, 0.2, 0.14, 0.06, 0xb9bdc3, s * (W / 2 - 0.02), 3.1, L / 2 + 0.06); box(g, 0.2, 0.14, 0.06, 0xb9bdc3, s * (W / 2 - 0.02), 1.6, L / 2 + 0.06); box(g, 0.08, 0.36, 0.04, 0x222222, s * 0.22, 2.3, L / 2 + 0.02); }
-    box(g, 0.05, 2.5, 0.04, 0x1b3d8a, 0, 2.38, L / 2 + 0.02);
-    box(g, W * 0.96, 0.26, 0.16, 0x8d9198, 0, 0.62, L / 2 + 0.06);
-    for (const z of [L / 2 - 1.3, L / 2 - 2.3, -L / 2 + 1.1]) for (const s of [-1, 1]) box(g, 0.36, 0.92, 0.92, tire, s * (W / 2 - 0.2), 0.46, z);
-    ly = 0.62;
-  } else {
-    const suv = type === 'suv', bh = suv ? 0.9 : 0.72;
-    box(g, W, bh, L, body, 0, 0.2 + bh / 2 + 0.05, 0);
-    const ch = suv ? 0.72 : 0.56, cl = L * (suv ? 0.62 : 0.5), cy = 0.25 + bh + ch / 2;
-    box(g, W * 0.86, ch, cl, glass, 0, cy, suv ? 0.35 : 0.15);
-    box(g, W * 0.88, 0.09, cl * 0.96, body, 0, cy + ch / 2, suv ? 0.35 : 0.15);
-    for (const s of [-1, 1]) box(g, 0.12, ch, 0.14, body, s * W * 0.43, cy, (suv ? 0.35 : 0.15) + cl / 2 - 0.07);
-    for (const z of [L / 2 - 0.9, -L / 2 + 0.9]) for (const s of [-1, 1]) box(g, 0.3, 0.66, 0.66, tire, s * (W / 2 - 0.12), 0.33, z);
-    ly = 0.25 + bh * 0.75;
-    box(g, W * 0.4, 0.14, 0.04, 0xe9e9e9, 0, 0.2 + bh * 0.45, L / 2 + 0.01);
+  const col = type === 'truck' ? TRUCK_COL[idx % 4] : type === 'taxi' ? 0xf08a1c : type === 'police' ? 0xf4f6f8 : type === 'bus' ? 0x47b83a : CAR_COL[idx % CAR_COL.length];
+  const body = new THREE.MeshLambertMaterial({ color: col, flatShading: true });
+  const tail = new THREE.MeshBasicMaterial({ color: 0x8a1410 });
+  const bl = new THREE.MeshBasicMaterial({ color: 0xffa31a }), blOff = M(0x7a4a12);
+  let bk = [], wr = 0.34;
+  if (type === 'car' || type === 'taxi' || type === 'police') {
+    const arch = [[3.75, 0.42], [0.92, 0.42]];
+    addProfile(g, [[0.04, 0.3], [0, 0.55], [0.03, 0.88], [0.5, 0.98], [1.08, 1.0], [3.55, 0.97], [4.3, 0.82], [4.6, 0.58], [4.56, 0.3]], W, body, L, arch);
+    addProfile(g, [[1.05, 0.97], [1.48, 1.4], [2.95, 1.43], [3.55, 0.96]], W * 0.84, body, L, null, 0.03); // cabin
+    // glass
+    quadAt(g, glassM, 1.08, 1.0, 1.47, 1.38, L, W * 0.74); quadAt(g, glassM, 2.97, 1.4, 3.52, 1.0, L, W * 0.76);
+    sideWindows(g, glassM, [[[1.28, 1.03], [1.56, 1.35], [2.18, 1.37], [2.18, 1.03]], [[2.28, 1.03], [2.28, 1.37], [2.92, 1.37], [3.36, 1.03]]], L, W * 0.42 + 0.03);
+    box(g, W * 0.92, 0.16, 0.08, darkTrim, 0, 0.38, P2(0, L) + 0.01);            // rear bumper lower
+    box(g, 0.5, 0.13, 0.03, M(0xf2f2f2), 0, 0.64, P2(0, L) + 0.02);               // plate
+    lightBar(g, tail, 0, 0.82, L, 0.46, 0.11, W / 2 - 0.3); box(g, W * 0.42, 0.04, 0.04, tail, 0, 0.86, P2(0, L) + 0.03);
+    box(g, 0.32, 0.035, 0.035, tail, 0, 1.39, P2(1.42, L));                     // 3rd brake light
+    for (const s of [-1, 1]) { box(g, 0.14, 0.06, 0.05, rimM, s * 0.5, 0.33, P2(0, L) + 0.03); box(g, 0.18, 0.12, 0.08, body, s * (W / 2 + 0.05), 1.0, P2(3.35, L)); } // exhausts, mirrors
+    box(g, 0.04, 0.08, 0.04, darkTrim, 0, 1.47, P2(1.7, L));                     // shark-fin antenna
+    bk = [-1, 1].map(s => box(g, 0.16, 0.08, 0.05, blOff, s * (W / 2 - 0.12), 0.74, P2(0, L) + 0.025));
+    if (type === 'taxi') { box(g, 0.62, 0.2, 0.28, M(0xffd23a), 0, 1.53, P2(2.2, L)); box(g, 0.5, 0.1, 0.29, M(0x1f2024), 0, 1.53, P2(2.2, L)); box(g, 0.6, 0.06, W * 0.98, M(0xffffff), 0, 0.7, 0).scale.z = L * 0.55; }
+    if (type === 'police') { box(g, 0.04, 0.12, L * 0.82, M(0x2449a8), -(W / 2 + 0.005), 0.72, 0.1); box(g, 0.04, 0.12, L * 0.82, M(0x2449a8), W / 2 + 0.005, 0.72, 0.1); box(g, 0.04, 0.04, L * 0.82, M(0xffd23a), W / 2 + 0.006, 0.62, 0.1); box(g, 0.04, 0.04, L * 0.82, M(0xffd23a), -(W / 2 + 0.006), 0.62, 0.1); }
+    for (const [u] of arch) for (const s of [-1, 1]) wheel(g, 0.34, 0.24, s * (W / 2 - 0.14), 0.34, P2(u, L));
+  } else if (type === 'suv') {
+    const arch = [[3.78, 0.45], [0.95, 0.45]]; wr = 0.38;
+    addProfile(g, [[0.03, 0.38], [0, 0.6], [0.02, 1.05], [0.35, 1.08], [3.6, 1.06], [4.4, 0.92], [4.7, 0.66], [4.66, 0.38]], W, body, L, arch);
+    addProfile(g, [[0.12, 1.05], [0.34, 1.7], [3.1, 1.72], [3.66, 1.05]], W * 0.86, body, L, null, 0.03);
+    quadAt(g, glassM, 0.14, 1.12, 0.32, 1.62, L, W * 0.72); quadAt(g, glassM, 3.12, 1.68, 3.62, 1.1, L, W * 0.78);
+    sideWindows(g, glassM, [[[0.42, 1.12], [0.52, 1.62], [1.45, 1.64], [1.45, 1.12]], [[1.55, 1.12], [1.55, 1.64], [2.35, 1.64], [2.35, 1.12]], [[2.45, 1.12], [2.45, 1.64], [3.08, 1.64], [3.45, 1.12]]], L, W * 0.43 + 0.03);
+    for (const s of [-1, 1]) { box(g, 0.05, 0.05, 2.7, darkTrim, s * W * 0.34, 1.78, P2(1.7, L)); box(g, 0.06, 0.22, L * 0.9, darkTrim, s * (W / 2 + 0.01), 0.5, 0); box(g, 0.18, 0.13, 0.08, body, s * (W / 2 + 0.05), 1.12, P2(3.4, L)); }
+    box(g, W * 0.95, 0.22, 0.1, darkTrim, 0, 0.47, P2(0, L)); box(g, W * 0.5, 0.06, 0.05, M(0xb9bdc3), 0, 0.42, P2(0, L) + 0.05);
+    box(g, 0.5, 0.13, 0.03, M(0xf2f2f2), 0, 0.8, P2(0, L) + 0.02);
+    lightBar(g, tail, 0, 0.98, L, 0.42, 0.14, W / 2 - 0.28); box(g, 0.3, 0.04, 0.04, tail, 0, 1.68, P2(0.3, L) + 0.02);
+    bk = [-1, 1].map(s => box(g, 0.16, 0.08, 0.05, blOff, s * (W / 2 - 0.12), 0.88, P2(0, L) + 0.025));
+    for (const [u] of arch) for (const s of [-1, 1]) wheel(g, 0.38, 0.26, s * (W / 2 - 0.15), 0.38, P2(u, L));
+  } else if (type === 'truck') {
+    wr = 0.42; const cabM = body, boxM = M(0xdfe1e4), frameM = M(0x9da2a9);
+    box(g, W * 0.8, 0.32, L - 0.6, darkTrim, 0, 0.72, 0.1);                        // chassis
+    addProfile(g, [[5.75, 0.6], [5.75, 2.5], [6.75, 2.5], [7.3, 1.85], [7.4, 1.2], [7.4, 0.6]], W * 0.96, cabM, L, null, 0.04); // cab
+    quadAt(g, glassM, 6.78, 2.44, 7.27, 1.9, L, W * 0.84);
+    sideWindows(g, glassM, [[[6.35, 1.75], [6.35, 2.38], [6.75, 2.38], [7.15, 1.88], [7.15, 1.75]]], L, W * 0.48 + 0.03);
+    const cz = P2(2.85, L); box(g, W, 2.35, 5.4, boxM, 0, 2.1, cz);                // cargo box
+    for (const s of [-1, 1]) { box(g, 0.1, 2.38, 0.1, frameM, s * (W / 2 - 0.02), 2.1, P2(0.12, L)); for (const v of [1.3, 2.9]) { box(g, 0.24, 0.12, 0.06, frameM, s * (W / 2 - 0.15), v, P2(0.1, L) + 0.04); } box(g, 0.06, 0.4, 0.04, darkTrim, s * 0.15, 2.0, P2(0.1, L) + 0.04); box(g, 0.24, 0.2, 0.1, M(0x16171a), s * (W / 2 + 0.1), 2.0, P2(6.3, L)); }
+    box(g, W + 0.02, 0.1, 0.1, frameM, 0, 3.28, P2(0.12, L)); box(g, W + 0.02, 0.1, 0.1, frameM, 0, 0.94, P2(0.12, L));
+    box(g, 0.04, 2.25, 0.03, M(0x8d9198), 0, 2.1, P2(0.1, L) + 0.05);           // door split
+    for (let k = 0; k < 6; k++) box(g, W / 6 - 0.04, 0.16, 0.05, M(k % 2 ? 0xffd23a : 0xd8281a), -W / 2 + (k + 0.5) * W / 6, 0.62, P2(0, L) - 0.05); // reflector band
+    lightBar(g, tail, 0.05, 0.62, L, 0.26, 0.16, W / 2 - 0.25);
+    bk = [-1, 1].map(s => box(g, 0.14, 0.14, 0.05, blOff, s * (W / 2 - 0.5), 0.62, P2(0.05, L) + 0.03));
+    for (const s of [-1, 1]) { wheel(g, 0.42, 0.26, s * (W / 2 - 0.18), 0.42, P2(6.55, L)); wheel(g, 0.42, 0.26, s * (W / 2 - 0.18), 0.42, P2(1.1, L)); wheel(g, 0.42, 0.22, s * (W / 2 - 0.46), 0.42, P2(1.1, L)); }
+  } else if (type === 'bus') {
+    wr = 0.5; const arch = [[9.2, 0.58], [2.4, 0.58]];
+    addProfile(g, [[0.02, 0.42], [0, 2.95], [0.18, 3.12], [10.75, 3.12], [10.98, 2.8], [11, 0.42]], W, body, L, arch, 0.05);
+    for (const s of [-1, 1]) { for (let k = 0; k < 6; k++) box(g, 0.03, 0.95, 1.45, glassM, s * (W / 2 + 0.03), 2.15, P2(0.9 + k * 1.6 + 0.72, L)); box(g, 0.035, 0.08, L * 0.92, M(0xf2f2f2), s * (W / 2 + 0.035), 1.45, 0); }
+    box(g, W * 0.84, 0.9, 0.05, glassM, 0, 2.25, P2(0, L) + 0.03);               // rear window
+    box(g, 0.62, 0.32, 0.06, M(0x18361a), 0, 2.85, P2(0, L) + 0.04);              // route sign
+    box(g, 1.5, 0.3, 2.4, M(0xe6e8ea), 0, 3.27, P2(1.6, L));                       // roof AC unit
+    box(g, W * 0.96, 0.3, 0.12, darkTrim, 0, 0.52, P2(0, L));
+    for (const s of [-1, 1]) box(g, 0.14, 0.7, 0.05, tail, s * (W / 2 - 0.12), 1.2, P2(0, L) + 0.03);
+    bk = [-1, 1].map(s => box(g, 0.14, 0.16, 0.05, blOff, s * (W / 2 - 0.12), 0.75, P2(0, L) + 0.03));
+    box(g, 0.035, 2.0, 1.1, glassM, W / 2 + 0.03, 1.55, P2(5.2, L)); box(g, 0.035, 2.0, 1.1, glassM, W / 2 + 0.03, 1.55, P2(9.9, L)); // doors (curb side)
+    for (const [u] of arch) for (const s of [-1, 1]) wheel(g, 0.5, 0.3, s * (W / 2 - 0.2), 0.5, P2(u, L));
   }
-  for (const s of [-1, 1]) box(g, 0.38, 0.16, 0.06, red, s * (W / 2 - 0.42), ly, L / 2 + (type === 'truck' ? 0.15 : 0.02));
-  const bk = [-1, 1].map(s => { const m = box(g, 0.18, 0.16, 0.07, blOff, s * (W / 2 - 0.12), ly, L / 2 + (type === 'truck' ? 0.15 : 0.03)); return m; });
   const sh = blob(W * 1.12, L * 1.04); sh.position.y = 0.02; g.add(sh);
   scene.add(g); g.visible = false;
-  return { type, g, body, bk, bl, blOff, hw: W / 2, hl: L / 2, h: t.h, active: false, x: 0, z: 0, px: 0, vx: 0, v: 0, base: 0, lane: 0, tLane: 0, lc: 0, lcT: 0, blink: 0, decT: 0, x0: 0, hit: false, hitT: 0 };
+  return { type, g, body, tail, bk, bl, blOff, hw: W / 2, hl: L / 2, h: t.h, active: false, x: 0, z: 0, px: 0, vx: 0, v: 0, base: 0, lane: 0, tLane: 0, lc: 0, lcT: 0, blink: 0, decT: 0, x0: 0, hit: false, hitT: 0 };
 }
-['truck', 'truck', 'truck', 'truck', 'suv', 'suv', 'suv', 'suv', 'suv', 'car', 'car', 'car', 'car', 'car', 'car', 'car', 'car', 'car', 'car']
+['truck', 'truck', 'truck', 'bus', 'bus', 'suv', 'suv', 'suv', 'suv', 'taxi', 'taxi', 'car', 'car', 'car', 'car', 'car', 'car', 'car', 'car']
   .forEach((t, i) => vehicles.push(buildVehicle(t, i)));
+
 
 function place(v, lane, z, kmh) {
   if (v.body.userData.c0) { v.body.color.copy(v.body.userData.c0); v.body.userData.c0 = null; }
@@ -60142,6 +60221,7 @@ function updateTraffic(dt) {
     if (gap < safe + 30) target = Math.min(target, lv + (gap - safe) * 0.35);
     if (v.hit) { v.hitT += dt; if (v.hitT > 0.35) target = 0; }
     const a = clamp((target - v.v) * 1.3, -9.5, 2.5);
+    v.tail.color.setHex(a < -1.2 || v.v < 1 ? 0xff2a1a : 0x8a1410); // brake lights
     v.v = Math.max(0, v.v + a * dt);
     v.pz = v.z; v.z -= v.v * dt;
     // lane changes (signal first, change only when target lane is clear)
@@ -60216,7 +60296,7 @@ function updateRide(dt) {
   // close pass next to big vehicles -> extra speed feel
   let nk = 0;
   for (const v of vehicles) {
-    if (!v.active || v.type === 'car') continue;
+    if (!v.active || !(v.type === 'truck' || v.type === 'bus' || v.type === 'suv')) continue;
     const g = Math.abs(P.x - v.x) - v.hw - 0.4, dz = Math.abs(P.z - v.z);
     if (g < 2.6 && dz < v.hl + 4) nk = Math.max(nk, (1 - g / 2.6) * clamp((P.v - v.v) / 14, 0, 1) * (1 - dz / (v.hl + 4)));
   }
@@ -60643,9 +60723,8 @@ function drawPedRag(R) {
 let wasBusted = false, stars = 0, evadeT = 0, polSpawnT = 0, polSpawned = 0, bustT = 0, wantedMsgT = 0;
 const police = [];
 for (let i = 0; i < 3; i++) {
-  const v = buildVehicle('car', 0); v.police = true; v.body.color.set(0xf4f6f8);
-  box(v.g, TYPES.car.w * 0.5, 0.06, 1.3, 0x15171c, 0, 0.7, 0.3);  // black door stripe hint
-  const bar = new THREE.Group(); bar.position.set(0, 1.58, 0.1); v.g.add(bar);
+  const v = buildVehicle('police', 0); v.police = true;
+  const bar = new THREE.Group(); bar.position.set(0, 1.53, 0.1); v.g.add(bar);
   v.lb = [box(bar, 0.5, 0.12, 0.28, litM.off, -0.3, 0, 0), box(bar, 0.5, 0.12, 0.28, litM.off, 0.3, 0, 0)];
   v.blueM = new THREE.MeshBasicMaterial({ color: 0x2f6bff });
   vehicles.push(v); RAG_COLS.push(v); police.push(v);
