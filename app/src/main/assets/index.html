@@ -60102,7 +60102,63 @@ function buildVehicle(type, idx) {
   .forEach((t, i) => vehicles.push(buildVehicle(t, i)));
 
 
+// ---------- hit vehicles: pushed, spun, rocked, tipped over / flipped ----------
+const VMASS = { car: 1, taxi: 1, police: 1, suv: 1.4, truck: 4, bus: 7 };
+const HALFPI = Math.PI / 2;
+function makeDyn(v) {
+  if (!v.dyn) v.dyn = { vx: v.vx || 0, vz: -v.v, yaw: v.g.rotation.y, yawV: 0, roll: 0, rollV: 0, pitch: 0, pitchV: 0, y: 0, vy: 0, t: 0 };
+  v.lc = 0; v.blink = 0; v.hit = true; return v.dyn;
+}
+function hitVehicle(v, kind, closing, side, playerMass) {
+  if (!v || !v.g || v.rail || !VMASS[v.type]) return;
+  const d = makeDyn(v), m = VMASS[v.type], mp = playerMass ?? (cur && cur.cfg.car ? 1.1 : 0.45);
+  const dv = closing * mp / (mp + m) * 1.5, k = 1 / Math.sqrt(m);
+  if (kind === 'front') {           // hit from behind: shoved forward, rear kicks up, spins by the offset of the hit
+    d.vz -= dv; d.pitchV += -dv * 0.11 * k; d.vy += dv * 0.12 * k;
+    d.yawV += clamp((P.x - v.x) / v.hw, -1, 1) * -dv * 0.16 * k + rand(-0.4, 0.4);
+    d.rollV += rand(-1, 1) * dv * 0.05 * k;
+  } else if (kind === 'rear') { d.vz += dv * 0.4; d.pitchV += dv * 0.05 * k; d.yawV += rand(-1, 1) * dv * 0.08; }
+  else {                            // side impact: slides away and rolls (tips over if hard)
+    d.vx -= side * dv; d.rollV += side * dv * 0.75 * k; d.yawV += rand(-1, 1) * dv * 0.1 * k; d.vy += dv * 0.06 * k;
+  }
+}
+function chainHit(a, b) {           // a tumbling car knocks into another one
+  const da = a.dyn, db = makeDyn(b), ma = VMASS[a.type], mb = VMASS[b.type];
+  const rvx = da.vx - db.vx, rvz = da.vz - db.vz, f = ma / (ma + mb) * 0.9;
+  db.vx += rvx * f; db.vz += rvz * f; da.vx -= rvx * (1 - f) * 0.6; da.vz -= rvz * (1 - f) * 0.6;
+  const sp = Math.hypot(rvx, rvz) * f;
+  db.yawV += rand(-1, 1) * sp * 0.12; db.rollV += Math.sign(rvx || 1) * -sp * 0.06; db.pitchV += -Math.abs(rvz) * f * 0.03;
+}
+function lift(r, hw, h) { const c = Math.cos(r), sn = Math.sin(r); return -Math.min(hw * sn, -hw * sn, hw * sn + h * c, -hw * sn + h * c, 0); }
+function updateDyn(v, dt) {
+  const d = v.dyn; d.t += dt;
+  // roll: settles to the nearest resting side (0 upright, ±90° on its side, 180° on the roof)
+  const rest = Math.abs(d.roll) < 0.6 ? 0 : (Math.round(d.roll / HALFPI) || Math.sign(d.roll)) * HALFPI; // tips past ~35°
+  d.rollV += (-(d.roll - rest) * 8) * dt; d.rollV *= Math.exp(-2.6 * dt); d.roll += d.rollV * dt;
+  d.pitchV += -d.pitch * 12 * dt; d.pitchV *= Math.exp(-2.5 * dt); d.pitch = clamp(d.pitch + d.pitchV * dt, -1.1, 1.1);
+  const onWheels = Math.abs(d.roll) < 0.35;
+  d.yaw += d.yawV * dt; d.yawV *= Math.exp(-(onWheels ? 1.1 : 2.2) * dt);
+  const sp = Math.hypot(d.vx, d.vz), dec = (onWheels ? (v.hitT > 0.4 ? 6 : 2.5) : 7.5) * dt;
+  if (sp > 0) { const kk = Math.max(0, sp - dec) / sp; d.vx *= kk; d.vz *= kk; }
+  d.vy -= 9.8 * dt; d.y += d.vy * dt;
+  const floor = lift(d.roll, v.hw, v.h) + lift(d.pitch, v.hl, v.h) * 0.5;
+  if (d.y < floor) { d.y = floor; if (d.vy < -2) { d.vy *= -0.25; d.rollV *= 0.8; } else d.vy = 0; }
+  v.pz = v.z; v.x += d.vx * dt; v.z += d.vz * dt; v.vx = d.vx; v.v = -d.vz; v.px = v.x;
+  const lim = ROAD_HALF + 0.6 - v.hw * 0.4; if (Math.abs(v.x) > lim) { v.x = Math.sign(v.x) * lim; d.vx *= -0.3; d.yawV += rand(-1, 1); d.rollV += -Math.sign(v.x) * 1.5; }
+  v.g.position.set(v.x, d.y, v.z); v.g.rotation.set(d.pitch, d.yaw, d.roll, 'YXZ');
+  // knock into other traffic
+  if (sp > 3) for (const o of vehicles) {
+    if (o === v || !o.active || o.police && o.dyn) continue;
+    if (Math.abs(o.x - v.x) < o.hw + v.hw * 0.9 && Math.abs(o.z - v.z) < o.hl + v.hl * 0.9) {
+      const odz = o.z - v.z, odx = o.x - v.x;
+      if (Math.abs(odz) / (o.hl + v.hl) > Math.abs(odx) / (o.hw + v.hw)) { const pen = o.hl + v.hl * 0.9 - Math.abs(odz); v.z -= Math.sign(odz) * pen * 0.5; o.z += Math.sign(odz) * pen * 0.5; }
+      else { const pen = o.hw + v.hw * 0.9 - Math.abs(odx); v.x -= Math.sign(odx) * pen * 0.5; o.x += Math.sign(odx) * pen * 0.5; }
+      chainHit(v, o);
+    }
+  }
+}
 function place(v, lane, z, kmh) {
+  v.dyn = null; v.wob = 0; v.g.rotation.set(0, 0, 0); v.g.position.y = 0;
   if (v.body.userData.c0) { v.body.color.copy(v.body.userData.c0); v.body.userData.c0 = null; }
   v.active = true; v.g.visible = true; v.lane = v.tLane = lane; v.x = v.px = laneX(lane); v.z = z; v.vx = 0;
   v.base = (kmh ?? rand(...TYPES[v.type].spd)) * KMH; v.v = v.base; v.lc = 0; v.blink = 0; v.decT = rand(2, 6); v.hit = false; v.hitT = 0;
@@ -60229,7 +60285,9 @@ function updateTraffic(dt) {
   if (dt <= 0) return;
   const obs = obstacleList().concat(pedObstacles());
   for (const v of vehicles) {
-    if (!v.active || v.police) continue;
+    if (!v.active) continue;
+    if (v.dyn) { if (v.hit) v.hitT += dt; updateDyn(v, dt); if (v.z > focusZ + 90 || v.z < focusZ - 480) { v.active = false; v.g.visible = false; } continue; }
+    if (v.police) continue;
     let gap = 1e9, lv = v.base;
     for (const o of vehicles) {
       if (!o.active || o === v || o.z >= v.z || Math.abs(o.x - v.x) > o.hw + v.hw + 0.4) continue;
@@ -60271,6 +60329,7 @@ function updateTraffic(dt) {
     v.bk[0].material = v.blink === -1 && on ? v.bl : v.blOff; v.bk[1].material = v.blink === 1 && on ? v.bl : v.blOff;
     if (v.hit) { v.bk[0].material = v.bk[1].material = on ? v.bl : v.blOff; } // hazard lights
     v.g.position.set(v.x, 0, v.z);
+    if (v.wob > 0) { v.wob = Math.max(0, v.wob - dt); v.g.rotation.z = Math.sin(clock * 24) * 0.07 * v.wob; v.g.rotation.x = Math.sin(clock * 17) * 0.03 * v.wob; } else if (v.g.rotation.z) v.g.rotation.z = v.g.rotation.x = 0;
     if (v.z > focusZ + 90 || v.z < focusZ - 480) { v.active = false; v.g.visible = false; }
   }
   // spawning (never in view: far ahead in fog, or behind the camera)
@@ -60342,11 +60401,11 @@ function updateRide(dt) {
       const closing = dz > 0 ? P.v - v.v : v.v - P.v;
       if (closing > 5.5 && !v.police) { crash(dz > 0 ? 'front' : 'rear', v, closing); return; }
       if (dz > 0) { P.z = v.z + v.hl + cur.hl + 0.01; P.v = Math.min(P.v, v.v - 0.5); } else { P.z = v.z - v.hl - cur.hl - 0.01; P.v = Math.max(P.v, v.v + 0.5); }
-      P.shake = 0.4;
+      P.shake = 0.4; v.wob = Math.max(v.wob || 0, 0.7);
     } else {
       const s = Math.sign(dx) || 1, closing = -(P.vx - v.vx) * s, dl = Math.abs(P.v - v.v);
       if (!v.police && (closing > 4.2 || (closing > 1.6 && dl > 12))) { crash('side', v, closing, s); return; }
-      P.x = v.x + s * (v.hw + cur.hw + 0.01); P.vx = v.vx + s * 1.8; P.v *= 0.97; P.shake = 0.5;
+      P.x = v.x + s * (v.hw + cur.hw + 0.01); P.vx = v.vx + s * 1.8; P.v *= 0.97; P.shake = 0.5; v.wob = Math.max(v.wob || 0, 0.9); if (!v.dyn && !v.police) v.x -= s * 0.15;
     }
   }
   updatePeople(dt, true); if (state !== 'ride') return;
@@ -60388,6 +60447,7 @@ function crash(kind, veh, closing, side = 1) {
   if (cur.cfg.car) { B.yawV = rand(-1, 1) * (2 + crashKmh / 60); B.rollV *= 0.5; for (let i = 0; i < PN.length; i++) { p[i].y += 0.45; q[i].y += 0.45; } }
   if (cur.cfg.board) { cur.riderLean.visible = false; setRagVis(true); B.vel.add(_a.set(rand(-2, 2), 0, 3)); B.rollV *= 0.6; }
   detachCargo(V);
+  hitVehicle(veh, kind, closing, side);
   crashBoom(veh, closing);
 }
 function pushOut(pos, vel, hw, hl, v) {
@@ -60787,7 +60847,7 @@ function updatePolice(dt) {
   const cap = (150 + stars * 45) / 3.6, on = (clock * 6 | 0) % 2 === 0;
   let near = 1e9;
   for (const v of police) {
-    if (!v.active) continue;
+    if (!v.active || v.dyn) continue;
     v.lb[0].material = on ? litM.R : litM.off; v.lb[1].material = on ? litM.off : v.blueM;
     const dzp = v.z - P.z, chasing = state === 'ride' && stars > 0;
     let target = chasing ? clamp(P.v + clamp((dzp - 5) * 0.6, -12, 60), 0, cap) : 0;
@@ -60882,7 +60942,7 @@ function updateBoom(dt) {
   for (const b of burners) { // lingering fire on wrecks
     if (b.t <= 0) continue; b.t -= dt; b.acc += dt;
     while (b.acc > 0.07) { b.acc -= 0.07; const at = b.get(); if (!at) { b.t = 0; break; }
-      bSpawn('fire', _bp.copy(at).add(_b.set(rand(-0.6, 0.6), rand(0, 0.5), rand(-0.6, 0.6))), _bv.set(rand(-0.5, 0.5), rand(1.5, 3), rand(-0.5, 0.5)), rand(0.4, 0.75), rand(0.22, 0.42) * Math.min(1.3, b.k) * Math.min(1, b.t / 2 + 0.3));
+      if (!b.smokeOnly) bSpawn('fire', _bp.copy(at).add(_b.set(rand(-0.6, 0.6), rand(0, 0.5), rand(-0.6, 0.6))), _bv.set(rand(-0.5, 0.5), rand(1.5, 3), rand(-0.5, 0.5)), rand(0.4, 0.75), rand(0.22, 0.42) * Math.min(1.3, b.k) * Math.min(1, b.t / 2 + 0.3));
       if (Math.random() < 0.55) bSpawn('smoke', _bp.copy(at).add(_b.set(0, 1, 0)), _bv.set(rand(-0.4, 0.4), rand(2, 3.5), rand(-0.4, 0.4)), rand(2.2, 3.5), rand(0.28, 0.5)); }
   }
   for (const kind in BP) {
@@ -60910,23 +60970,36 @@ function updateBoom(dt) {
     im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true;
   }
   _q0.identity();
+  for (let i = timers.length - 1; i >= 0; i--) { timers[i].t -= dt; if (timers[i].t <= 0) { const f = timers[i].fn; timers.splice(i, 1); f(); } }
   if (boomLightT > 0) { boomLightT -= dt; boomLight.intensity = Math.max(0, boomLightT) * 260; } else boomLight.intensity = 0;
   camKick = Math.max(0, camKick - dt * 0.8);
 }
 const _eu = new THREE.Euler();
 function resetBoom() {
   for (const k in BP) BP[k].list.forEach(o => o.on = false);
-  burners.length = 0; boomLightT = 0; boomLight.intensity = 0; camKick = 0; updateBoom(1e-4);
+  burners.length = 0; timers.length = 0; boomLightT = 0; boomLight.intensity = 0; camKick = 0; updateBoom(1e-4);
 }
 // decide whether a crash blows up: big closing speed or very high speed
+const timers = [];
+function later(t, fn) { timers.push({ t, fn }); }
 function crashBoom(veh, closing) {
-  const big = closing >= 22 || crashKmh >= 170;
-  if (!big) return;
-  const pw = clamp(Math.max(closing / 30, crashKmh / 240), 0.8, 1.6);
-  const at = new V3(P.x, 0.8, P.z);
-  explode(at, pw, { burnOn: () => _c.set(B.pos.x, 0.5 + bike.position.y, B.pos.z), burnT: 7 });
-  if (veh && veh.g && veh.active && !veh.rail && pw > 1.25) { // the hit vehicle goes up too, a beat later
-    setTimeout(() => { if (!veh.active) return; explode(new V3(veh.x, veh.h * 0.5, veh.z), pw * (veh.type === 'truck' ? 1.3 : 1.0), { burnOn: () => veh.active ? _a.set(veh.x, veh.h * 0.6, veh.z) : null, burnT: 9 }); if (!veh.body.userData.c0) veh.body.userData.c0 = veh.body.color.clone(); veh.body.color.multiplyScalar(0.35); }, 260);
+  const sev = Math.max(closing / 30, crashKmh / 240);
+  if (sev < 0.72) return;
+  const pw = clamp(sev, 0.8, 1.6);
+  // wreck smokes while it tumbles, then goes up once it has slid to a stop (or after ~2.5s)
+  const bikeAt = () => _c.set(B.pos.x, 0.5 + bike.position.y, B.pos.z);
+  burners.push({ get: bikeAt, t: 9, acc: 0, k: 0.35, smokeOnly: true });
+  const waitBike = (t) => later(0.15, () => { if (Math.hypot(B.vel.x, B.vel.z) < 3 || t > 2.6) explode(bikeAt().clone(), pw, { burnOn: bikeAt, burnT: 7 }); else waitBike(t + 0.15); });
+  later(0.8, () => waitBike(0.8));
+  if (veh && veh.dyn && !veh.rail && pw > 1.1) {
+    const vAt = () => veh.active ? _a.set(veh.x, veh.dyn.y + veh.h * 0.5, veh.z) : null;
+    burners.push({ get: vAt, t: 10, acc: 0, k: 0.4, smokeOnly: true });
+    const waitVeh = (t) => later(0.2, () => { if (!veh.active) return; const sp = Math.hypot(veh.dyn.vx, veh.dyn.vz);
+      if ((sp < 2 && Math.abs(veh.dyn.rollV) < 0.5) || t > 4) { explode(vAt().clone(), pw * (veh.type === 'truck' || veh.type === 'bus' ? 1.3 : 1.0), { burnOn: vAt, burnT: 9 });
+        if (!veh.body.userData.c0) veh.body.userData.c0 = veh.body.color.clone(); veh.body.color.multiplyScalar(0.35);
+        const d = veh.dyn; d.vy += 3.5; d.rollV += rand(-2, 2); d.pitchV += rand(-1, 1); }   // blast lifts the wreck
+      else waitVeh(t + 0.2); });
+    later(1.2, () => waitVeh(1.2));
   }
 }
 
@@ -61265,7 +61338,7 @@ function frame(now) {
   renderer.render(scene, camera);
 }
 requestAnimationFrame(frame);
-window.__game = { get stars() { return stars; }, peds, police, get cur() { return cur; }, applyBike, toGarage, showGarageBike, rideInst, get gSel() { return gSel; }, get broken() { return broken; }, get guts() { return gutsDone; }, P, B, vehicles, inp, get state() { return state; }, start, p, I };
+window.__game = { crashSide: (v, c, s) => crash("side", v, c, s), get stars() { return stars; }, peds, police, get cur() { return cur; }, applyBike, toGarage, showGarageBike, rideInst, get gSel() { return gSel; }, get broken() { return broken; }, get guts() { return gutsDone; }, P, B, vehicles, inp, get state() { return state; }, start, p, I };
 </script>
 </body>
 </html>
