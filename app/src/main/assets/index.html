@@ -62,6 +62,10 @@ body.garage #setBtn{display:none!important}
 @keyframes tPulse{50%{transform:scale(1.05)}}
 .tBest{margin-top:18px;font-size:14px;opacity:.85}
 body.title .hud,body.title .tc,body.title #setBtn,body.title #fx{display:none!important}
+#dmgPop .dp{font-size:17px;margin:3px 0;animation:dpIn 1.6s ease-out forwards}
+#dmgPop .dp.big{font-size:22px;color:#ffd23a}
+@keyframes dpIn{0%{opacity:0;transform:translateX(30px) scale(1.3)}12%{opacity:1;transform:none}75%{opacity:1}100%{opacity:0;transform:translateY(-14px)}}
+#fly .dmgT{display:block;font-size:20px;color:#ffd23a}#fly .dmgT b{font-size:44px;display:inline}
 </style>
 </head>
 <body class="garage">
@@ -70,12 +74,13 @@ body.title .hud,body.title .tc,body.title #setBtn,body.title #fx{display:none!im
 <div id="settings" class="ov"><div class="card"><h1>설정</h1>
   <div class="srow"><span>시점</span><button id="sView">3인칭</button></div>
   <div class="srow"><span>그래픽</span><button id="sGfx">HQ</button></div>
-  <div class="srow"><span>고어 효과</span><button id="sGore">ON</button></div>
+  <div class="srow"><span>충돌 모드</span><button id="sGore">절단</button></div>
   <div class="srow"><span>화면 흔들림</span><button id="sShake">ON</button></div>
   <p style="font-size:13px;color:#777">PC: C키로도 시점 전환</p>
   <button id="sClose">닫기</button></div></div>
 <div id="fly" class="hud" style="display:none;left:50%;top:70px;transform:translateX(-50%);text-align:center;font-size:22px"></div>
 <div id="wanted" class="hud" style="display:none;left:50%;top:14px;transform:translateX(-50%);text-align:center"></div>
+<div id="dmgPop" class="hud" style="right:max(22px,env(safe-area-inset-right));top:120px;text-align:right"></div>
 <div id="dist" class="hud">0.00 km</div>
 <div id="spd" class="hud"><span><span class="v" id="spv">0</span><span class="u">km/h</span></span><span id="gear">1</span></div>
 
@@ -101,6 +106,7 @@ body.title .hud,body.title .tc,body.title #setBtn,body.title #fx{display:none!im
 <div id="over" class="ov"><div class="card">
   <h1 id="oTitle">사고!</h1>
   <p>이번 주행</p><div class="big" id="oDist">0.00 km</div>
+  <p>데미지 점수 <b id="oDmg">0점</b> · 최고 <b id="oDmgBest">0점</b></p>
   <p><span id="oFlyL">비거리</span> <b id="oFly">-</b> · 최고 비거리 <b id="oBestFly">-</b></p>
   <p>최고 기록 <b id="oBest">0.00 km</b></p>
   <button id="againBtn">다시 달리기</button> <button id="garageBtn" style="background:#333">차고로 가기</button>
@@ -59967,9 +59973,32 @@ function burstGuts() {
   emitBlood(c, v, 110, 5);
   stumps.push({ i: I.pel, t: 4 });
 }
+// ---------- damage points ----------
+let dmg = 0, combo = 1, comboT = 0; const partCD = new Float32Array(15);
+const PART = { [I.head]: ['머리', 3], [I.neck]: ['목', 2.2], [I.ls]: ['어깨', 1.4], [I.rs]: ['어깨', 1.4], [I.pel]: ['골반', 1.6],
+  [I.le]: ['팔', 1], [I.re]: ['팔', 1], [I.lh]: ['손', 0.8], [I.rh]: ['손', 0.8], [I.lhip]: ['엉덩이', 1.1], [I.rhip]: ['엉덩이', 1.1],
+  [I.lk]: ['무릎', 1.2], [I.rk]: ['무릎', 1.2], [I.lf]: ['발', 0.8], [I.rf]: ['발', 0.8] };
+function dmgPop(text, big) {
+  const box = document.getElementById('dmgPop'), el = document.createElement('div');
+  el.className = 'dp' + (big ? ' big' : ''); el.textContent = text; box.prepend(el);
+  while (box.children.length > 6) box.lastChild.remove();
+  setTimeout(() => el.remove(), 1600);
+}
+function addBonus(name, pts) { if (state !== 'crash' && state !== 'over') return; pts = Math.round(pts * combo); dmg += pts; dmgPop(`${name} +${pts.toLocaleString()}`, true); }
+function addDamage(i, sp) {
+  if (sp < 5 || partCD[i] > clock) return;
+  partCD[i] = clock + 0.18;
+  const [name, mult] = PART[i];
+  combo = comboT > clock ? Math.min(5, combo + 0.25) : 1; comboT = clock + 0.8;
+  const pts = Math.round(Math.pow(sp - 4, 1.6) * mult * 4 * combo);
+  dmg += pts;
+  const how = sp < 9 ? '타박' : sp < 14 ? '강타' : sp < 20 ? '골절' : '박살';
+  dmgPop(`${name} ${how} +${pts.toLocaleString()}${combo > 1.01 ? `  x${combo.toFixed(2)}` : ''}`, sp >= 14);
+}
 function onImpact(i, sp) {
   if (state === 'ride') return;
   maxImp = Math.max(maxImp, sp); if (sp > 17) fatal = true;
+  addDamage(i, sp);
   if (!gore) return;
   // sp = speed along the contact normal only (sliding doesn't count)
   if (sp > 9) emitBlood(p[i], pVel(i, _b), Math.min(18, (sp - 6) / 2 | 0), 2);
@@ -60174,6 +60203,7 @@ function updateDyn(v, dt) {
   d.vy -= 9.8 * dt; d.y += d.vy * dt;
   const floor = lift(d.roll, v.hw, v.h) + lift(d.pitch, v.hl, v.h) * 0.5;
   if (d.y < floor) { if (d.vy < -2.5) { d.y = floor; d.vy *= -0.2; d.rollV *= 0.8; } else { d.y += (floor - d.y) * Math.min(1, dt * 18); d.vy = Math.max(0, d.vy); } }
+  if (rest && !d.flipped) { d.flipped = true; addBonus(Math.abs(rest) > 2 ? '차량 뒤집기' : '차량 전복', Math.abs(rest) > 2 ? 1200 : 600); }
   if (Math.abs(d.roll - rest) < 0.04 && Math.abs(d.rollV) < 0.25) { d.roll = rest; d.rollV = 0; }
   if (Math.abs(d.pitch) < 0.02 && Math.abs(d.pitchV) < 0.2) { d.pitch = 0; d.pitchV = 0; }
   v.pz = v.z; v.x += d.vx * dt; v.z += d.vz * dt; v.vx = d.vx; v.v = -d.vz; v.px = v.x;
@@ -60228,6 +60258,7 @@ function reset() {
   camPos.set(camX, 2.0, P.z + 4.8); camLook.set(camX, 1.0, P.z - 16);
   P.tuck = 0.3;
   for (const k in inp) inp[k] = false;
+  dmg = 0; combo = 1; comboT = 0; partCD.fill(0); document.getElementById('dmgPop').innerHTML = '';
   resetPeople(); resetBoom(); resetGore(); fatal = false; maxImp = 0; document.getElementById('fly').style.display = 'none';
   restoreBikeParts();
   P.leanFast = 0; P.near = 0; poseRider(0.016);
@@ -60269,7 +60300,7 @@ document.addEventListener('contextmenu', e => e.preventDefault());
 let shakeOn = true, paused = false;
 const sLbl = () => {
   document.getElementById('sView').textContent = view + '인칭';
-  document.getElementById('sGore').textContent = gore ? 'ON' : 'OFF';
+  document.getElementById('sGore').textContent = gore ? '절단' : '포인트';
   document.getElementById('sGfx').textContent = hq ? 'HQ' : 'LQ';
   document.getElementById('sShake').textContent = shakeOn ? 'ON' : 'OFF';
 };
@@ -60609,7 +60640,7 @@ function updateCrash(dt) {
   updateGore(gdt); twitch(dt);
   riderShadow.position.set(p[I.pel].x, 0.025, p[I.pel].z);
   { const pl = p[I.pel], dd = Math.hypot(pl.x - flyFrom.x, pl.z - flyFrom.z); flyMax = Math.max(flyMax, dd); flyH = Math.max(flyH, pl.y - 1);
-    const el = document.getElementById('fly'); el.style.display = 'block'; el.innerHTML = `비거리 <b>${dd.toFixed(1)} m</b><small>최고 높이 ${Math.max(0, flyH).toFixed(1)} m · 충돌 ${Math.round(crashKmh)} km/h</small>`; }
+    const el = document.getElementById('fly'); el.style.display = 'block'; el.innerHTML = `<span class="dmgT">데미지 <b>${dmg.toLocaleString()}</b>점</span>비거리 ${dd.toFixed(1)} m<small>최고 높이 ${Math.max(0, flyH).toFixed(1)} m · 충돌 ${Math.round(crashKmh)} km/h</small>`; }
   const sp = p[I.pel].distanceTo(q[I.pel]) / H + p[I.neck].distanceTo(q[I.neck]) / H;
   if (crashReal > 2.2 && sp < 1.2) settleT += dt; else settleT = 0;
   if ((settleT > 0.7 || crashReal > 9) && state === 'crash') {
@@ -60622,6 +60653,10 @@ function updateCrash(dt) {
       if (dd > bf) { bf = dd; try { localStorage.setItem('hrr_bestfly', String(dd)); } catch (e) { } }
       document.getElementById('oBestFly').textContent = bf.toFixed(1) + ' m'; }
     const drown = p[I.pel].x > WX;
+    if (drown) addBonus('익사', 500);
+    { let bd = 0; try { bd = parseInt(localStorage.getItem('hrr_bestdmg')) || 0; } catch (e) { }
+      if (dmg > bd) { bd = dmg; try { localStorage.setItem('hrr_bestdmg', String(dmg)); } catch (e) { } }
+      document.getElementById('oDmg').textContent = dmg.toLocaleString() + '점'; document.getElementById('oDmgBest').textContent = bd.toLocaleString() + '점'; }
     document.getElementById('oTitle').textContent = drown ? '익사' : fatal ? '사망' : '부상'; if (drown) fatal = true;
     document.getElementById('oTitle').style.color = fatal ? '#c41d1d' : '#d27a00';
     over.classList.add('show');
@@ -61011,6 +61046,7 @@ function bSpawn(kind, pos, vel, life, size) {
 const _bv = new V3(), _bp = new V3();
 function rndDir(out) { do { out.set(rand(-1, 1), rand(-1, 1), rand(-1, 1)); } while (out.lengthSq() > 1 || out.lengthSq() < 0.05); return out.normalize(); }
 function explode(pos, power = 1, opts = {}) {
+  addBonus('폭발', 800 * power);
   const wet = pos.x > WX, nf = Math.round(13 * power), ns = Math.round(8 * power);
   for (let i = 0; i < nf; i++) { rndDir(_bv); _bv.y = Math.abs(_bv.y) * 0.8 + 0.2; bSpawn('fire', _bp.copy(pos).addScaledVector(_bv, rand(0, 0.8) * power), _bv.multiplyScalar(rand(3, 9) * power).add(opts.vel || _b.set(0, 0, 0)), rand(0.5, 0.95), rand(0.35, 0.75) * power); }
   for (let i = 0; i < ns; i++) { rndDir(_bv); _bv.y = Math.abs(_bv.y); bSpawn('smoke', _bp.copy(pos).addScaledVector(_bv, rand(0, 1.2) * power), _bv.multiplyScalar(rand(1, 3) * power).add(_b.set(0, rand(2.5, 5), 0)), rand(2, 3.4), rand(0.4, 0.75) * power); }
