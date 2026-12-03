@@ -177,6 +177,7 @@ body.rocketInv #fx{box-shadow:inset 0 0 80px 10px rgba(255,170,40,.55)}
 .cards{max-width:1300px;margin:0 auto}
 #gTop{max-height:calc(100vh - 200px);overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;overscroll-behavior:contain}
 @media (max-height:440px){#gTop{max-height:calc(100vh - 150px)}#gShop{gap:4px}#gShop .gi{padding:3px 8px!important}.gi .gn small{display:none}.gi .gn b{font-size:15px}#gDesc{display:none}}
+#nmPop{font-size:20px!important;top:20%!important}#nmPop small{font-size:13px!important}
 </style>
 </head>
 <body class="garage">
@@ -61661,7 +61662,7 @@ const gearCost = lv => [5000, 12000, 25000][lv];
 const fatalKmh = () => 120 + META.helmet * 30, fatalImp = () => 17 + META.armor * 4;
 const RUN = { near: 0, streak: 0, maxKmh: 0, fly: 0 };
 const MIS_POOL = [
-  () => { const g = [5, 10, 20][irand(0, 2)]; return { t: 'near', g, r: g * 120, d: `니어미스 ${g}번` }; },
+  () => { const g = [5, 10, 20][irand(0, 2)]; return { t: 'near', g, r: g * 120, d: `아슬아슬 추월 ${g}번` }; },
   () => { const g = [1, 2, 4][irand(0, 2)]; return { t: 'km', g, r: g * 1500, d: `한 판에 ${g}km 달리기` }; },
   () => { const g = [150, 200, 280][irand(0, 2)]; return { t: 'spd', g, r: g * 12, d: `${g}km/h 넘기기` }; },
   () => { const g = [40, 80, 120][irand(0, 2)]; return { t: 'fly', g, r: g * 30, d: `비거리 ${g}m` }; },
@@ -61676,7 +61677,7 @@ function settleRun() { // called once when the result card opens
   let misTxt = '', misEarn = 0;
   META.mis = META.mis.map(m => { if (runVal(m.t) >= m.g) { misEarn += m.r; misTxt += `<div class="oMis">✓ ${m.d} <b>+₩${m.r.toLocaleString()}</b></div>`; return newMis(META.mis); } return m; });
   META.coins += earn + misEarn; saveMeta();
-  document.getElementById('oCoin').innerHTML = `획득 <b>₩${(earn + misEarn).toLocaleString()}</b> · 보유 ₩${META.coins.toLocaleString()}` + (RUN.near ? ` · 니어미스 ${RUN.near}` : '');
+  document.getElementById('oCoin').innerHTML = `획득 <b>₩${(earn + misEarn).toLocaleString()}</b> · 보유 ₩${META.coins.toLocaleString()}` + (RUN.near ? ` · 아슬 추월 ${RUN.near}` : '');
   document.getElementById('oMisBox').innerHTML = misTxt;
 }
 function resetRun() { RUN.near = 0; RUN.streak = 0; RUN.maxKmh = 0; RUN.fly = 0; }
@@ -61695,7 +61696,7 @@ function nearMiss(dt) {
       if (v.nm.gap < 0.85 && P.v - v.v > 8 && P.v * 3.6 > 80) {
         RUN.near++; RUN.streak = nmT > 0 ? RUN.streak + 1 : 1; nmT = 2.5;
         P.v = Math.min(cur.cfg.vmax / 3.6, P.v + 2.5 + RUN.streak * 0.5);
-        nmPop.innerHTML = `니어미스!${RUN.streak > 1 ? ` <b>x${RUN.streak}</b>` : ''}<small>+₩${50 * RUN.streak}</small>`;
+        nmPop.innerHTML = `${['THAT WAS CLOSE!', '칼치기!', '아슬아슬!', 'CLOSE CALL!', '종이 한 장 차이!', '스쳤다!', '휴~ 살았다!'][irand(0, 6)]}${RUN.streak > 1 ? ` <b>x${RUN.streak}</b>` : ''}<small>+₩${50 * RUN.streak}</small>`;
         nmPop.classList.remove('go'); void nmPop.offsetWidth; nmPop.classList.add('go');
       }
     }
