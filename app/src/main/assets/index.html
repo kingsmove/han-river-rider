@@ -60525,7 +60525,11 @@ function reset() {
 // ---------- input ----------
 const inp = { gas: false, brk: false, l: false, r: false };
 const KEYS = { KeyW: 'gas', ArrowUp: 'gas', KeyS: 'brk', ArrowDown: 'brk', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r' };
-addEventListener('keydown', e => {
+const KC = { 87: 'KeyW', 83: 'KeyS', 65: 'KeyA', 68: 'KeyD', 70: 'KeyF', 82: 'KeyR', 67: 'KeyC', 86: 'KeyV', 37: 'ArrowLeft', 38: 'ArrowUp', 39: 'ArrowRight', 40: 'ArrowDown', 13: 'Enter', 32: 'Space', 27: 'Escape' };
+const KN = { w: 'KeyW', s: 'KeyS', a: 'KeyA', d: 'KeyD', f: 'KeyF', r: 'KeyR', c: 'KeyC', v: 'KeyV', 'ㅈ': 'KeyW', 'ㄴ': 'KeyS', 'ㅁ': 'KeyA', 'ㅇ': 'KeyD', 'ㄹ': 'KeyF' };
+const keyCode = e => (e.code && e.code !== 'Unidentified' && e.code.length > 1) ? e.code : (KC[e.keyCode] || KN[(e.key || '').toLowerCase()] || (e.key && e.key.startsWith('Arrow') ? e.key : e.key === 'Enter' ? 'Enter' : e.key === ' ' ? 'Space' : ''));
+addEventListener('keydown', ev => {
+  const e = { code: keyCode(ev), key: ev.key, target: ev.target, preventDefault: () => ev.preventDefault() };
   if (e.target && e.target.tagName === 'INPUT') { if (e.code === 'Enter') document.getElementById('gCodeGo').click(); return; }
   if (KEYS[e.code]) { inp[KEYS[e.code]] = true; e.preventDefault(); }
   if (e.code === 'KeyF') { useRocket(); return; }
@@ -60537,7 +60541,7 @@ addEventListener('keydown', e => {
   if ((e.code === 'Space' || e.code === 'Enter') && state === 'garage') { document.getElementById(document.getElementById('timeSel').classList.contains('show') ? 'timeNext' : document.getElementById('mapSel').classList.contains('show') ? 'mapNext' : 'startBtn').click(); }
   else if ((e.code === 'Space' || e.code === 'Enter') && state === 'over') start();
 });
-addEventListener('keyup', e => { if (KEYS[e.code]) inp[KEYS[e.code]] = false; });
+addEventListener('keyup', ev => { const c = keyCode(ev); if (KEYS[c]) inp[KEYS[c]] = false; });
 addEventListener('blur', () => { for (const k in inp) inp[k] = false; });
 if ('ontouchstart' in window || navigator.maxTouchPoints > 0) document.body.classList.add('touch');
 // steering pad: finger can slide between ◀ and ▶
@@ -62085,12 +62089,15 @@ function vrRecenter() { vrCal = null; }
 function onResize() { renderer.setSize(innerWidth, innerHeight); camera.aspect = (vrOn ? innerWidth / 2 : innerWidth) / innerHeight; camera.updateProjectionMatrix(); }
 function draw() {
   if (!vrOn || state === 'garage' || state === 'title') { renderer.render(scene, camera); return; }
+  const _sv = camera.quaternion.clone();
+  if ((state === 'crash' || state === 'over') && !wasBusted) camera.quaternion.set(0, 0, 0, 1);
   if (vrQ && vrCal) camera.quaternion.multiply(_vrRel);
   camera.updateMatrixWorld(); vrStereo.update(camera);
   const w = innerWidth / 2, h = innerHeight; renderer.setScissorTest(true);
   renderer.setScissor(0, 0, w, h); renderer.setViewport(0, 0, w, h); renderer.render(scene, vrStereo.cameraL);
   renderer.setScissor(w, 0, w, h); renderer.setViewport(w, 0, w, h); renderer.render(scene, vrStereo.cameraR);
   renderer.setScissorTest(false); renderer.setViewport(0, 0, innerWidth, innerHeight);
+  camera.quaternion.copy(_sv);
 }
 let vrTapT = 0;
 addEventListener('pointerdown', e => { if (!vrOn || state !== 'ride' || paused) return; if (e.target.closest && e.target.closest('button, #topBar, #settings, .card')) return; inp.brk = true; const n = performance.now(); if (n - vrTapT < 300) vrRecenter(); vrTapT = n; });
