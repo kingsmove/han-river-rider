@@ -202,12 +202,15 @@ body.rocketInv #fx{box-shadow:inset 0 0 80px 10px rgba(255,170,40,.55)}
  #topBar{font-size:12px}#topBar span{padding:6px 11px}
 }
 @media (max-height:500px){#rkBtn{bottom:134px!important;right:calc(max(18px,env(safe-area-inset-right)) + 148px)!important;width:64px;height:64px;border-radius:18px}#rkBtn b{font-size:22px}#rkBtn small{font-size:10px;margin-top:2px}}
+body.vr .hud,body.vr .tc,body.vr #rkBtn,body.vr #nmPop,body.vr #dmgPop,body.vr #fly{display:none!important}
+body.vr #topBar{opacity:.5;transform:scale(.8);transform-origin:top right}
+body.vr::after{content:"";position:fixed;left:50%;top:0;bottom:0;width:2px;margin-left:-1px;background:#000;z-index:4;pointer-events:none}
 </style>
 </head>
 <body class="garage">
 <canvas id="fx" style="position:fixed;inset:0;pointer-events:none;z-index:4"></canvas>
 <div id="topBar"><span id="pauseBtn">❚❚ 일시정지</span><i></i><span id="setBtn">⚙ 설정</span></div>
-<div id="settings" class="ov"><div class="card sCard"><div class="sHead"><i></i>설정<button id="sX">✕</button></div><div class="sGrid"><div><div class="srow"><span>시점</span><div class="seg" data-k="view"><button data-v="1">1인칭</button><button data-v="3">3인칭</button></div></div><div class="srow"><span>조향</span><div class="seg" data-k="steer"><button data-v="btn">버튼</button><button data-v="tilt">기울이기</button></div></div><div class="srow"><span>충돌 모드</span><div class="seg" data-k="gore"><button data-v="pts">일반</button><button data-v="cut">절단</button></div></div></div><div><div class="srow"><span>그래픽</span><div class="seg" data-k="gfx"><button data-v="lq">LQ</button><button data-v="hq">HQ</button></div></div><div class="srow"><span>날씨</span><div class="seg" data-k="weather"><button data-v="clear">맑음</button><button data-v="rain">비</button></div></div><div class="srow"><span>화면 흔들림</span><div class="seg" data-k="shake"><button data-v="on">켜짐</button><button data-v="off">꺼짐</button></div></div></div></div><button id="sClose">주행 계속</button></div></div>
+<div id="settings" class="ov"><div class="card sCard"><div class="sHead"><i></i>설정<button id="sX">✕</button></div><div class="sGrid"><div><div class="srow"><span>시점</span><div class="seg" data-k="view"><button data-v="1">1인칭</button><button data-v="3">3인칭</button></div></div><div class="srow"><span>조향</span><div class="seg" data-k="steer"><button data-v="btn">버튼</button><button data-v="tilt">기울이기</button></div></div><div class="srow"><span>충돌 모드</span><div class="seg" data-k="gore"><button data-v="pts">일반</button><button data-v="cut">절단</button></div></div></div><div><div class="srow"><span>VR (카드보드)</span><div class="seg" data-k="vr"><button data-v="off">끔</button><button data-v="on">켬</button></div></div><div class="srow"><span>그래픽</span><div class="seg" data-k="gfx"><button data-v="lq">LQ</button><button data-v="hq">HQ</button></div></div><div class="srow"><span>날씨</span><div class="seg" data-k="weather"><button data-v="clear">맑음</button><button data-v="rain">비</button></div></div><div class="srow"><span>화면 흔들림</span><div class="seg" data-k="shake"><button data-v="on">켜짐</button><button data-v="off">꺼짐</button></div></div></div></div><button id="sClose">주행 계속</button></div></div>
 <div id="fly" class="hud" style="display:none;left:50%;top:70px;transform:translateX(-50%);text-align:center;font-size:22px"></div>
 <div id="wanted" class="hud" style="display:none;left:50%;top:14px;transform:translateX(-50%);text-align:center"></div>
 <div id="nmPop"></div>
@@ -59813,7 +59816,7 @@ const skyMat = new THREE.ShaderMaterial({
       gl_FragColor = vec4(c, 1.0); }`
 });
 const sky = new THREE.Mesh(new THREE.SphereGeometry(2500, 32, 16), skyMat); sky.renderOrder = -10; sky.frustumCulled = false; scene.add(sky);
-addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
+addEventListener('resize', () => onResize());
 
 const BOX = new THREE.BoxGeometry(1, 1, 1);
 const matCache = {};
@@ -60569,7 +60572,7 @@ function setTilt(on) {
 }
 function setPause(on) { paused = on; for (const k in inp) inp[k] = false; document.getElementById('pauseBtn').innerHTML = on ? '▶ 계속' : '❚❚ 일시정지'; }
 const sLbl = () => {
-  const cur = { view: String(view), gfx: hq ? 'hq' : 'lq', steer: tiltOn ? 'tilt' : 'btn', weather: wSet, gore: gore ? 'cut' : 'pts', shake: shakeOn ? 'on' : 'off' };
+  const cur = { vr: vrOn ? 'on' : 'off', view: String(view), gfx: hq ? 'hq' : 'lq', steer: tiltOn ? 'tilt' : 'btn', weather: wSet, gore: gore ? 'cut' : 'pts', shake: shakeOn ? 'on' : 'off' };
   document.querySelectorAll('#settings .seg').forEach(sg => sg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === cur[sg.dataset.k])));
   document.getElementById('sClose').textContent = state === 'garage' ? '닫기' : '주행 계속';
 };
@@ -60583,7 +60586,7 @@ onTap('sClose', () => { setPause(false); document.getElementById('settings').cla
 onTap('sX', () => document.getElementById('sClose').click());
 document.querySelectorAll('#settings .seg button').forEach(b => b.addEventListener('click', e => {
   e.stopPropagation(); const k = b.parentElement.dataset.k, v = b.dataset.v;
-  if (k === 'view') view = +v; else if (k === 'gfx') setHQ(v === 'hq'); else if (k === 'steer') setTilt(v === 'tilt');
+  if (k === 'vr') setVR(v === 'on'); else if (k === 'view') view = +v; else if (k === 'gfx') setHQ(v === 'hq'); else if (k === 'steer') setTilt(v === 'tilt');
   else if (k === 'weather') { wSet = v; LSset('hrr_weather', v); } else if (k === 'gore') gore = v === 'cut'; else if (k === 'shake') shakeOn = v === 'on';
   saveSet(); sLbl();
 }));
@@ -60699,7 +60702,7 @@ function updateTraffic(dt) {
 
 // ---------- riding ----------
 function updateRide(dt) {
-  const steer = tiltOn && tiltV !== null ? tiltV : (inp.r ? 1 : 0) - (inp.l ? 1 : 0); P.steerIn = steer;
+  const steer = (tiltOn || vrOn) && tiltV !== null && !inp.l && !inp.r ? tiltV : (inp.r ? 1 : 0) - (inp.l ? 1 : 0); P.steerIn = steer;
   const C = cur.cfg;
   const latMax = (0.6 + C.lat * clamp(P.v / (C.lowV || 14), 0, 1)) * wet;
   const tv = steer * latMax, rate = steer ? C.steer : C.release;
@@ -62057,6 +62060,42 @@ for (const ev of ['pointerup', 'change']) rpEl('rpSeek').addEventListener(ev, ()
 rpEl('replayBtn').onclick = startReplay;
 
 
+
+// ---------- Cardboard-style VR: split screen + head tracking ----------
+let vrOn = false, vrQ = null, vrCal = null;
+const vrStereo = new THREE.StereoCamera(); vrStereo.eyeSep = 0.064;
+const _vrE = new THREE.Euler(), _vrQ0 = new THREE.Quaternion(-Math.sqrt(0.5), 0, 0, Math.sqrt(0.5)), _vrZ = new V3(0, 0, 1), _vrQs = new THREE.Quaternion(), _vrRel = new THREE.Quaternion(), _vrYE = new THREE.Euler(0, 0, 0, 'YXZ');
+addEventListener('deviceorientation', e => {
+  if (!vrOn || e.alpha == null) return;
+  const d = Math.PI / 180, ang = ((screen.orientation && screen.orientation.angle) ?? window.orientation ?? 0) * d;
+  vrQ = vrQ || new THREE.Quaternion();
+  _vrE.set(e.beta * d, e.alpha * d, -e.gamma * d, 'YXZ'); vrQ.setFromEuler(_vrE).multiply(_vrQ0).multiply(_vrQs.setFromAxisAngle(_vrZ, -ang));
+  if (!vrCal) { _vrYE.setFromQuaternion(vrQ); vrCal = new THREE.Quaternion().setFromAxisAngle(new V3(0, 1, 0), _vrYE.y).invert(); }
+  _vrRel.copy(vrCal).multiply(vrQ);
+  _vrYE.setFromQuaternion(_vrRel); const roll = _vrYE.z;
+  tiltV = clamp((Math.abs(roll) < 0.05 ? 0 : -(roll - Math.sign(roll) * 0.05)) / 0.35, -1, 1);
+});
+function setVR(on) {
+  vrOn = on; vrQ = null; vrCal = null; tiltV = null; document.body.classList.toggle('vr', on);
+  if (on) { view = 1; if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) DeviceOrientationEvent.requestPermission().catch(() => { });
+    try { document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => { }); } catch (e) { } }
+  onResize();
+}
+function vrRecenter() { vrCal = null; }
+function onResize() { renderer.setSize(innerWidth, innerHeight); camera.aspect = (vrOn ? innerWidth / 2 : innerWidth) / innerHeight; camera.updateProjectionMatrix(); }
+function draw() {
+  if (!vrOn || state === 'garage' || state === 'title') { renderer.render(scene, camera); return; }
+  if (vrQ && vrCal) camera.quaternion.multiply(_vrRel);
+  camera.updateMatrixWorld(); vrStereo.update(camera);
+  const w = innerWidth / 2, h = innerHeight; renderer.setScissorTest(true);
+  renderer.setScissor(0, 0, w, h); renderer.setViewport(0, 0, w, h); renderer.render(scene, vrStereo.cameraL);
+  renderer.setScissor(w, 0, w, h); renderer.setViewport(w, 0, w, h); renderer.render(scene, vrStereo.cameraR);
+  renderer.setScissorTest(false); renderer.setViewport(0, 0, innerWidth, innerHeight);
+}
+let vrTapT = 0;
+addEventListener('pointerdown', e => { if (!vrOn || state !== 'ride' || paused) return; if (e.target.closest && e.target.closest('button, #topBar, #settings, .card')) return; inp.brk = true; const n = performance.now(); if (n - vrTapT < 300) vrRecenter(); vrTapT = n; });
+addEventListener('pointerup', () => { if (vrOn) inp.brk = false; });
+
 function frame(now) {
   requestAnimationFrame(frame);
   // game time always follows real time: a slow frame is simulated in several sub-steps instead of slowing the game down
@@ -62064,10 +62103,10 @@ function frame(now) {
   const nSub = Math.max(1, Math.ceil(real / 0.034)), dt = real / nSub;
   if (state === 'title') return;
   if (state === 'garage') { updateGarage(real); drawFX(); renderer.render(gScene, gCam); return; }
-  if (paused) { renderer.render(scene, camera); return; }
+  if (paused) { draw(); return; }
   if (state === 'replay') {
     updateReplay(real); focusZ = p[I.head].z; updateBoom(real * (RP ? RP.speed : 1)); updateScenery(0);
-    drawRider(); replayCamera(real); drawFX(); updateSun(); renderer.render(scene, camera); return;
+    drawRider(); replayCamera(real); drawFX(); updateSun(); draw(); return;
   }
   for (let k = 0; k < nSub; k++) {
     if (state === 'ride') updateRide(dt);
@@ -62078,12 +62117,13 @@ function frame(now) {
     updateBoom(state === 'crash' ? dt * curTs : dt);
     recFrame(state === 'crash' ? dt * curTs : dt);
   }
+  if (vrOn) { lookYaw = lookPitch = 0; lookDrag = null; if (state === 'ride') inp.gas = !inp.brk; }
   drawRider();
   updateCamera(real);
   updateHUD();
   drawFX();
   updateSun();
-  renderer.render(scene, camera);
+  draw();
 }
 requestAnimationFrame(frame);
 window.__game = { torsoZ: () => torso.position.z, R: renderer, crashSide: (v, c, s) => crash("side", v, c, s), get stars() { return stars; }, peds, police, get cur() { return cur; }, applyBike, toGarage, showGarageBike, rideInst, get gSel() { return gSel; }, get broken() { return broken; }, get guts() { return gutsDone; }, P, B, vehicles, inp, get state() { return state; }, start, p, I };
