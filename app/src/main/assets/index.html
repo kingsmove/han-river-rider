@@ -210,7 +210,7 @@ body.vr::after{content:"";position:fixed;left:50%;top:0;bottom:0;width:2px;margi
 <body class="garage">
 <canvas id="fx" style="position:fixed;inset:0;pointer-events:none;z-index:4"></canvas>
 <div id="topBar"><span id="pauseBtn">❚❚ 일시정지</span><i></i><span id="setBtn">⚙ 설정</span></div>
-<div id="settings" class="ov"><div class="card sCard"><div class="sHead"><i></i>설정<button id="sX">✕</button></div><div class="sGrid"><div><div class="srow"><span>시점</span><div class="seg" data-k="view"><button data-v="1">1인칭</button><button data-v="3">3인칭</button></div></div><div class="srow"><span>조향</span><div class="seg" data-k="steer"><button data-v="btn">버튼</button><button data-v="tilt">기울이기</button></div></div><div class="srow"><span>충돌 모드</span><div class="seg" data-k="gore"><button data-v="pts">일반</button><button data-v="cut">절단</button></div></div></div><div><div class="srow"><span>VR (카드보드)</span><div class="seg" data-k="vr"><button data-v="off">끔</button><button data-v="on">켬</button></div></div><div class="srow"><span>그래픽</span><div class="seg" data-k="gfx"><button data-v="lq">LQ</button><button data-v="hq">HQ</button></div></div><div class="srow"><span>날씨</span><div class="seg" data-k="weather"><button data-v="clear">맑음</button><button data-v="rain">비</button></div></div><div class="srow"><span>화면 흔들림</span><div class="seg" data-k="shake"><button data-v="on">켜짐</button><button data-v="off">꺼짐</button></div></div></div></div><button id="sClose">주행 계속</button></div></div>
+<div id="settings" class="ov"><div class="card sCard"><div class="sHead"><i></i>설정<button id="sX">✕</button></div><div class="sGrid"><div><div class="srow"><span>시점</span><div class="seg" data-k="view"><button data-v="1">1인칭</button><button data-v="3">3인칭</button></div></div><div class="srow"><span>조향</span><div class="seg" data-k="steer"><button data-v="btn">버튼</button><button data-v="tilt">기울이기</button></div></div><div class="srow"><span>소리</span><div class="seg" data-k="snd"><button data-v="on">켜짐</button><button data-v="off">꺼짐</button></div></div><div class="srow"><span>충돌 모드</span><div class="seg" data-k="gore"><button data-v="pts">일반</button><button data-v="cut">절단</button></div></div></div><div><div class="srow"><span>VR (카드보드)</span><div class="seg" data-k="vr"><button data-v="off">끔</button><button data-v="on">켬</button></div></div><div class="srow"><span>그래픽</span><div class="seg" data-k="gfx"><button data-v="lq">LQ</button><button data-v="hq">HQ</button></div></div><div class="srow"><span>날씨</span><div class="seg" data-k="weather"><button data-v="clear">맑음</button><button data-v="rain">비</button></div></div><div class="srow"><span>화면 흔들림</span><div class="seg" data-k="shake"><button data-v="on">켜짐</button><button data-v="off">꺼짐</button></div></div></div></div><button id="sClose">주행 계속</button></div></div>
 <div id="fly" class="hud" style="display:none;left:50%;top:70px;transform:translateX(-50%);text-align:center;font-size:22px"></div>
 <div id="wanted" class="hud" style="display:none;left:50%;top:14px;transform:translateX(-50%);text-align:center"></div>
 <div id="nmPop"></div>
@@ -60254,6 +60254,7 @@ function addDamage(i, sp) {
   dmgPop(`${name} ${how} +${pts.toLocaleString()}${combo > 1.01 ? `  x${combo.toFixed(2)}` : ''}`, sp >= 14);
 }
 function onImpact(i, sp) {
+  if (sp > 5 && clock - sndHitT > 0.3) { sndHitT = clock; snd('playGroundHit'); if (!sndSlid && state === 'crash') { sndSlid = true; snd('playBodySlide', Math.min(1.6, sp / 12)); } }
   if (state === 'ride') return;
   maxImp = Math.max(maxImp, sp); if (sp > fatalImp()) fatal = true;
   addDamage(i, sp);
@@ -60579,11 +60580,11 @@ function setTilt(on) {
 }
 function setPause(on) { paused = on; for (const k in inp) inp[k] = false; document.getElementById('pauseBtn').innerHTML = on ? '▶ 계속' : '❚❚ 일시정지'; }
 const sLbl = () => {
-  const cur = { vr: vrOn ? 'on' : 'off', view: String(view), gfx: hq ? 'hq' : 'lq', steer: tiltOn ? 'tilt' : 'btn', weather: wSet, gore: gore ? 'cut' : 'pts', shake: shakeOn ? 'on' : 'off' };
+  const cur = { snd: sndOn ? 'on' : 'off', vr: vrOn ? 'on' : 'off', view: String(view), gfx: hq ? 'hq' : 'lq', steer: tiltOn ? 'tilt' : 'btn', weather: wSet, gore: gore ? 'cut' : 'pts', shake: shakeOn ? 'on' : 'off' };
   document.querySelectorAll('#settings .seg').forEach(sg => sg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === cur[sg.dataset.k])));
   document.getElementById('sClose').textContent = state === 'garage' ? '닫기' : '주행 계속';
 };
-const saveSet = () => { try { localStorage.setItem('hrr_set', JSON.stringify({ view, gore, shakeOn, tiltOn })); } catch (e) { } };
+const saveSet = () => { try { localStorage.setItem('hrr_set', JSON.stringify({ view, gore, shakeOn, tiltOn, sndOn })); } catch (e) { } };
 try { const o = JSON.parse(localStorage.getItem('hrr_set') || '{}'); if (o.view) view = o.view; if (o.gore !== undefined) gore = o.gore; if (o.shakeOn !== undefined) shakeOn = o.shakeOn; if (o.tiltOn) setTilt(true); } catch (e) { }
 function toggleView() { view = view === 3 ? 1 : 3; saveSet(); sLbl(); }
 const onTap = (id, f) => document.getElementById(id).addEventListener('click', e => { e.stopPropagation(); f(); });
@@ -60593,7 +60594,8 @@ onTap('sClose', () => { setPause(false); document.getElementById('settings').cla
 onTap('sX', () => document.getElementById('sClose').click());
 document.querySelectorAll('#settings .seg button').forEach(b => b.addEventListener('click', e => {
   e.stopPropagation(); const k = b.parentElement.dataset.k, v = b.dataset.v;
-  if (k === 'vr') setVR(v === 'on'); else if (k === 'view') view = +v; else if (k === 'gfx') setHQ(v === 'hq'); else if (k === 'steer') setTilt(v === 'tilt');
+  if (k === 'snd') { sndOn = v === 'on'; if (!sndOn && SND) SND.stopEngine(); }
+  else if (k === 'vr') setVR(v === 'on'); else if (k === 'view') view = +v; else if (k === 'gfx') setHQ(v === 'hq'); else if (k === 'steer') setTilt(v === 'tilt');
   else if (k === 'weather') { wSet = v; LSset('hrr_weather', v); } else if (k === 'gore') gore = v === 'cut'; else if (k === 'shake') shakeOn = v === 'on';
   saveSet(); sLbl();
 }));
@@ -60777,6 +60779,7 @@ function updateRide(dt) {
 
 // ---------- crash: rider & bike become independent bodies ----------
 function crash(kind, veh, closing, side = 1) {
+  snd('playCrash'); sndSlid = false;
   state = 'crash'; crashReal = 0; settleT = 0; physAcc = 0;
   finalKm = Math.max(0, -P.z / 1000);
   if (finalKm > best) { best = finalKm; try { localStorage.setItem('hrr_best', best.toFixed(3)); } catch (e) { } }
@@ -61337,6 +61340,7 @@ function bSpawn(kind, pos, vel, life, size) {
 const _bv = new V3(), _bp = new V3();
 function rndDir(out) { do { out.set(rand(-1, 1), rand(-1, 1), rand(-1, 1)); } while (out.lengthSq() > 1 || out.lengthSq() < 0.05); return out.normalize(); }
 function explode(pos, power = 1, opts = {}) {
+  snd('playExplosion');
   if (state !== 'replay') REC.events.push({ t: REC.t, pos: pos.clone(), power });
   addBonus('폭발', 800 * power);
   const wet = pos.x > WX, nf = Math.round(13 * power), ns = Math.round(8 * power);
@@ -61750,7 +61754,7 @@ function nearMiss(dt) {
     if (!v.nm.done && dz < -(v.hl + cur.hl + 0.5)) {
       v.nm.done = true;
       if (v.nm.gap < 0.85 && P.v - v.v > 8 && P.v * 3.6 > 80) {
-        RUN.near++; RUN.streak = nmT > 0 ? RUN.streak + 1 : 1; nmT = 2.5;
+        snd('playWhoosh'); RUN.near++; RUN.streak = nmT > 0 ? RUN.streak + 1 : 1; nmT = 2.5;
         P.v = Math.min(cur.cfg.vmax / 3.6, P.v + 2.5 + RUN.streak * 0.5);
         nmPop.innerHTML = `${['THAT WAS CLOSE!', '칼치기!', '아슬아슬!', 'CLOSE CALL!', '종이 한 장 차이!', '스쳤다!', '휴~ 살았다!'][irand(0, 6)]}${RUN.streak > 1 ? ` <b>x${RUN.streak}</b>` : ''}<small>+₩${50 * RUN.streak}</small>`;
         nmPop.classList.remove('go'); void nmPop.offsetWidth; nmPop.classList.add('go');
@@ -62106,6 +62110,258 @@ let vrTapT = 0;
 addEventListener('pointerdown', e => { if (!vrOn || state !== 'ride' || paused) return; if (e.target.closest && e.target.closest('button, #topBar, #settings, .card')) return; inp.brk = true; const n = performance.now(); if (n - vrTapT < 300) vrRecenter(); vrTapT = n; });
 addEventListener('pointerup', () => { if (vrOn) inp.brk = false; });
 
+class MotoSoundManager {
+  constructor() {
+    this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+    this.engineOsc = null;
+    this.engineFilter = null;
+    this.engineGain = null;
+    this.subOsc = null;
+  }
+
+  // 브라우저 오디오 정책상 첫 사용자 인터랙션(클릭/키입력) 시 호출 필요
+  resume() {
+    if (this.ctx.state === 'suspended') {
+      this.ctx.resume();
+    }
+  }
+
+  // 화이트 노이즈 버퍼 생성기 (마찰, 폭발, 바람 소리용)
+  createNoiseBuffer(duration = 2.0) {
+    const bufferSize = this.ctx.sampleRate * duration;
+    const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = Math.random() * 2 - 1;
+    }
+    return buffer;
+  }
+
+  // 1. 오토바이 가속 엔진음 (루프 시작 및 RPM 조절)
+  startEngine() {
+    this.resume();
+    if (this.engineOsc) return;
+
+    const now = this.ctx.currentTime;
+    this.engineOsc = this.ctx.createOscillator();
+    this.subOsc = this.ctx.createOscillator();
+    this.engineFilter = this.ctx.createBiquadFilter();
+    this.engineGain = this.ctx.createGain();
+
+    // 메인 배기음 (톱니파) + 저음 진동 (사각파)
+    this.engineOsc.type = 'sawtooth';
+    this.engineOsc.frequency.setValueAtTime(55, now);
+
+    this.subOsc.type = 'square';
+    this.subOsc.frequency.setValueAtTime(27.5, now);
+
+    this.engineFilter.type = 'lowpass';
+    this.engineFilter.frequency.setValueAtTime(250, now);
+    this.engineFilter.Q.setValueAtTime(3.0, now);
+
+    this.engineGain.gain.setValueAtTime(0.18, now);
+
+    this.engineOsc.connect(this.engineFilter);
+    this.subOsc.connect(this.engineFilter);
+    this.engineFilter.connect(this.engineGain);
+    this.engineGain.connect(this.ctx.destination);
+
+    this.engineOsc.start(now);
+    this.subOsc.start(now);
+  }
+
+  // 속도 비율(0.0 ~ 1.0)에 따라 엔진 RPM 피치 업데이트
+  updateEngine(speedRatio) {
+    if (!this.engineOsc) return;
+    const clamped = Math.max(0, Math.min(1, speedRatio));
+    const targetFreq = 55 + clamped * 190; // 55Hz -> 245Hz
+    const targetFilter = 250 + clamped * 950;
+    const now = this.ctx.currentTime;
+
+    this.engineOsc.frequency.setTargetAtTime(targetFreq, now, 0.05);
+    this.subOsc.frequency.setTargetAtTime(targetFreq * 0.5, now, 0.05);
+    this.engineFilter.frequency.setTargetAtTime(targetFilter, now, 0.05);
+  }
+
+  stopEngine() {
+    if (this.engineOsc) {
+      try {
+        this.engineOsc.stop();
+        this.subOsc.stop();
+      } catch (e) {}
+      this.engineOsc = null;
+      this.subOsc = null;
+    }
+  }
+
+  // 2. 사고날 때 나는 소리 (금속성 충돌음 + 찌그러짐)
+  playCrash() {
+    this.resume();
+    const now = this.ctx.currentTime;
+
+    // 묵직한 저음 타격
+    const osc = this.ctx.createOscillator();
+    const oscGain = this.ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(150, now);
+    osc.frequency.exponentialRampToValueAtTime(24, now + 0.45);
+
+    oscGain.gain.setValueAtTime(0.85, now);
+    oscGain.gain.exponentialRampToValueAtTime(0.01, now + 0.45);
+
+    osc.connect(oscGain);
+    oscGain.connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.45);
+
+    // 날카로운 파편/금속 마찰 노이즈
+    const noise = this.ctx.createBufferSource();
+    noise.buffer = this.createNoiseBuffer(0.65);
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(1300, now);
+    filter.Q.setValueAtTime(2.2, now);
+
+    const noiseGain = this.ctx.createGain();
+    noiseGain.gain.setValueAtTime(0.65, now);
+    noiseGain.gain.exponentialRampToValueAtTime(0.01, now + 0.65);
+
+    noise.connect(filter);
+    filter.connect(noiseGain);
+    noiseGain.connect(this.ctx.destination);
+    noise.start(now);
+  }
+
+  // 3. 바닥에 떨어졌을 때 나는 소리 (둔탁한 Thud)
+  playGroundHit() {
+    this.resume();
+    const now = this.ctx.currentTime;
+
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(100, now);
+    osc.frequency.exponentialRampToValueAtTime(18, now + 0.28);
+
+    gain.gain.setValueAtTime(0.95, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.28);
+
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+
+    osc.start(now);
+    osc.stop(now + 0.28);
+  }
+
+  // 4. 몸이 아스팔트에 갈릴 때 나는 소리 (거친 마찰 스크래치)
+  playBodySlide(duration = 0.85) {
+    this.resume();
+    const now = this.ctx.currentTime;
+
+    const noise = this.ctx.createBufferSource();
+    noise.buffer = this.createNoiseBuffer(duration);
+
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(950, now);
+    filter.frequency.linearRampToValueAtTime(380, now + duration);
+    filter.Q.setValueAtTime(1.3, now);
+
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(0.5, now);
+    gain.gain.linearRampToValueAtTime(0.01, now + duration);
+
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.ctx.destination);
+
+    noise.start(now);
+  }
+
+  // 5. 차가 터지는 소리 (웅장한 저음 굉음 + 화염 잔향)
+  playExplosion() {
+    this.resume();
+    const now = this.ctx.currentTime;
+
+    // 폭발 저음 충격파
+    const osc = this.ctx.createOscillator();
+    const oscGain = this.ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(85, now);
+    osc.frequency.exponentialRampToValueAtTime(15, now + 0.7);
+    oscGain.gain.setValueAtTime(0.9, now);
+    oscGain.gain.exponentialRampToValueAtTime(0.01, now + 0.7);
+    osc.connect(oscGain);
+    oscGain.connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.7);
+
+    // 화염 굉음 노이즈
+    const noise = this.ctx.createBufferSource();
+    noise.buffer = this.createNoiseBuffer(1.9);
+
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(850, now);
+    filter.frequency.exponentialRampToValueAtTime(55, now + 1.6);
+
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(1.0, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 1.9);
+
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.ctx.destination);
+
+    noise.start(now);
+  }
+
+  // 6. 차가 귀 옆에 스칠 때 나는 소리 (도플러 효과 슈웅~)
+  playWhoosh() {
+    this.resume();
+    const now = this.ctx.currentTime;
+    const duration = 0.45;
+
+    const noise = this.ctx.createBufferSource();
+    noise.buffer = this.createNoiseBuffer(duration);
+
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.Q.setValueAtTime(3.6, now);
+
+    // 다가올 때 급상승 -> 지나갈 때 급하강
+    filter.frequency.setValueAtTime(200, now);
+    filter.frequency.exponentialRampToValueAtTime(1650, now + duration * 0.45);
+    filter.frequency.exponentialRampToValueAtTime(170, now + duration);
+
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(0.01, now);
+    gain.gain.linearRampToValueAtTime(0.75, now + duration * 0.45);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + duration);
+
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.ctx.destination);
+
+    noise.start(now);
+  }
+}
+
+
+// ---------- sound (synthesized, MotoSoundManager pack) ----------
+let SND = null, sndOn = true, sndHitT = 0, sndSlid = false;
+try { const o = JSON.parse(localStorage.getItem('hrr_set') || '{}'); if (o.sndOn === false) sndOn = false; } catch (e) { }
+function snd(fn, ...a) { if (!sndOn) return; try { if (!SND) SND = new MotoSoundManager(); SND[fn](...a); } catch (e) { } }
+for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => { if (sndOn) { try { if (!SND) SND = new MotoSoundManager(); SND.resume(); } catch (e) { } } }, { capture: true });
+function updateSound() {
+  if (!SND) return;
+  const run = sndOn && state === 'ride' && !paused && document.visibilityState !== 'hidden';
+  if (run) { if (!SND.engineOsc) snd('startEngine'); snd('updateEngine', P.v / (cur.cfg.vmax / 3.6)); }
+  else if (SND.engineOsc) SND.stopEngine();
+}
+document.addEventListener('visibilitychange', () => { if (SND) { if (document.hidden) SND.ctx.suspend(); else if (sndOn) SND.ctx.resume(); } });
+
 function frame(now) {
   requestAnimationFrame(frame);
   // game time always follows real time: a slow frame is simulated in several sub-steps instead of slowing the game down
@@ -62128,6 +62384,7 @@ function frame(now) {
     recFrame(state === 'crash' ? dt * curTs : dt);
   }
   if (vrOn) { lookYaw = lookPitch = 0; lookDrag = null; if (state === 'ride') inp.gas = !inp.brk; }
+  updateSound();
   drawRider();
   updateCamera(real);
   updateHUD();
