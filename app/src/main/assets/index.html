@@ -62097,7 +62097,6 @@ function onResize() { renderer.setSize(innerWidth, innerHeight); camera.aspect =
 function draw() {
   if (!vrOn || state === 'garage' || state === 'title') { renderer.render(scene, camera); return; }
   const _sv = camera.quaternion.clone();
-  if ((state === 'crash' || state === 'over') && !wasBusted) camera.quaternion.set(0, 0, 0, 1);
   if (vrQ && vrCal) camera.quaternion.multiply(_vrRel);
   camera.updateMatrixWorld(); vrStereo.update(camera);
   const w = innerWidth / 2, h = innerHeight; renderer.setScissorTest(true);
