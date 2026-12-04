@@ -60524,15 +60524,18 @@ function reset() {
 
 // ---------- input ----------
 const inp = { gas: false, brk: false, l: false, r: false };
-const KEYS = { KeyW: 'gas', ArrowUp: 'gas', KeyS: 'brk', ArrowDown: 'brk', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r' };
+const KEYS = { Digit8: 'gas', Digit2: 'brk', Digit5: 'brk', Digit4: 'l', Digit6: 'r', KeyW: 'gas', ArrowUp: 'gas', KeyS: 'brk', ArrowDown: 'brk', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r' };
 const KC = { 87: 'KeyW', 83: 'KeyS', 65: 'KeyA', 68: 'KeyD', 70: 'KeyF', 82: 'KeyR', 67: 'KeyC', 86: 'KeyV', 37: 'ArrowLeft', 38: 'ArrowUp', 39: 'ArrowRight', 40: 'ArrowDown', 13: 'Enter', 32: 'Space', 27: 'Escape' };
 const KN = { w: 'KeyW', s: 'KeyS', a: 'KeyA', d: 'KeyD', f: 'KeyF', r: 'KeyR', c: 'KeyC', v: 'KeyV', 'ㅈ': 'KeyW', 'ㄴ': 'KeyS', 'ㅁ': 'KeyA', 'ㅇ': 'KeyD', 'ㄹ': 'KeyF' };
-const keyCode = e => (e.code && e.code !== 'Unidentified' && e.code.length > 1) ? e.code : (KC[e.keyCode] || KN[(e.key || '').toLowerCase()] || (e.key && e.key.startsWith('Arrow') ? e.key : e.key === 'Enter' ? 'Enter' : e.key === ' ' ? 'Space' : ''));
+const DIG = c => c && c.startsWith('Numpad') && /\d$/.test(c) ? 'Digit' + c.slice(-1) : c;
+const keyCode = e => DIG((e.code && e.code !== 'Unidentified' && e.code.length > 1) ? e.code : (KC[e.keyCode] || KN[(e.key || '').toLowerCase()] || (e.key && e.key.startsWith('Arrow') ? e.key : e.key === 'Enter' ? 'Enter' : e.key === ' ' ? 'Space' : /^\d$/.test(e.key || '') ? 'Digit' + e.key : '')));
 addEventListener('keydown', ev => {
   const e = { code: keyCode(ev), key: ev.key, target: ev.target, preventDefault: () => ev.preventDefault() };
   if (e.target && e.target.tagName === 'INPUT') { if (e.code === 'Enter') document.getElementById('gCodeGo').click(); return; }
   if (KEYS[e.code]) { inp[KEYS[e.code]] = true; e.preventDefault(); }
-  if (e.code === 'KeyF') { useRocket(); return; }
+  if (e.code === 'KeyF' || e.code === 'Digit0') { useRocket(); return; }
+  if (e.code === 'Digit7' && vrOn) { vrRecenter(); return; }
+  if (e.code === 'Digit9' && (state === 'over' || state === 'garage')) { const k = state === 'over' ? 'againBtn' : (document.getElementById('timeSel').classList.contains('show') ? 'timeNext' : document.getElementById('mapSel').classList.contains('show') ? 'mapNext' : 'startBtn'); document.getElementById(k).click(); return; }
   cheatKey(e);
   if (e.code === 'Escape' && state === 'replay') { stopReplay(); return; }
   if (e.code === 'KeyR' && state !== 'replay' && state !== 'garage' && state !== 'loading' && state !== 'title') start();
