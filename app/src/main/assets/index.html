@@ -59818,6 +59818,8 @@ addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); ca
 const BOX = new THREE.BoxGeometry(1, 1, 1);
 const matCache = {};
 const M = (c, fog = true) => matCache[c + '_' + fog] ||= new THREE.MeshLambertMaterial({ color: c, flatShading: true, fog });
+const winM = M(0x5d7690, false); winM.userData.win = 1;
+const winG = M(0x3d5f86, false); winG.userData.win = 1;
 function box(parent, w, h, d, mat, x, y, z) {
   const m = new THREE.Mesh(BOX, typeof mat === 'number' ? M(mat) : mat);
   m.scale.set(w, h, d); m.position.set(x, y, z); parent.add(m); return m;
@@ -59969,7 +59971,7 @@ function dressSeg(g) {
 
 // ---------- distant skyline (follows player, no fog) ----------
 const far = new THREE.Group(); scene.add(far);
-const farSeoul = new THREE.Group(); farSeoul.add(farSeoul);
+const farSeoul = new THREE.Group(); far.add(farSeoul);
 {
   const coneM = [0x4f9e6c, 0x5aab77, 0x479263].map(c => M(c, false));
   const mounts = [[-260, -820, 170, 120], [-60, -880, 210, 150], [140, -800, 190, 165], [330, -860, 230, 125], [560, -840, 200, 105], [-420, -760, 150, 95]];
@@ -59979,10 +59981,9 @@ const farSeoul = new THREE.Group(); farSeoul.add(farSeoul);
   box(farSeoul, 9, 6, 9, M(0xe9eef3, false), 140, 190, -800);
   box(farSeoul, 2, 22, 2, M(0xd8403a, false), 140, 204, -800);
   const bM = window.__bldS = [0xeef3f8, 0xdfe7ef, 0xf6f8fb, 0xd3dde8].map(c => M(c, false));
-  for (let i = 0; i < 70; i++) {
-    const w = rand(14, 32), h = rand(14, 62);
-    box(farSeoul, w, h, rand(14, 30), bM[i % 4], rand(40, 760), h / 2 - 2, rand(-470, -680));
-  }
+  const aptC = [0xf1f2f0, 0xe6e9ed, 0xeceae4, 0xdfe5eb];
+  for (let i = 0; i < 60; i++) apt(farSeoul, rand(40, 800), rand(-470, -700), rand(24, 40), rand(10, 14), rand(30, 70), aptC[i % 4]);
+  for (let i = 0; i < 10; i++) glassTower(farSeoul, rand(150, 700), rand(-560, -720), rand(18, 26), rand(18, 26), rand(80, 140), [0x8fb0cc, 0x9dbbd6, 0x7fa1c2][i % 3]);
   const ridge = (z, cols, n, rMin, rMax, hMin, hMax) => { for (let i = 0; i < n; i++) { const r = rand(rMin, rMax), hh = rand(hMin, hMax); const m = new THREE.Mesh(new THREE.ConeGeometry(r, hh, 5), M(cols[i % cols.length], false)); m.position.set(-900 + i * (1900 / n) + rand(-40, 40), hh / 2 - 6, z + rand(-30, 30)); m.rotation.y = rand(0, 6); m.scale.z = 0.6; farSeoul.add(m); } };
   ridge(-1040, [0xa9c6ce, 0xb3ccd3], 16, 140, 220, 90, 150);
   ridge(-960, [0x86afae, 0x92b7b4], 14, 110, 180, 70, 120);
@@ -59992,7 +59993,7 @@ const farSeoul = new THREE.Group(); farSeoul.add(farSeoul);
     for (let k = 0; k < 5; k++) { const m = new THREE.Mesh(treeGeo, cloudM); m.scale.set(rand(18, 34), rand(6, 11), rand(12, 20)); m.position.set(k * 22 - 44 + rand(-6, 6), rand(-3, 4), rand(-6, 6)); g.add(m); }
     farSeoul.add(g);
   }
-  const tower = new THREE.Mesh(new THREE.ConeGeometry(16, 230, 4), M(0xdfe6ee, false)); tower.position.set(330, 113, -560); farSeoul.add(tower);
+  lotteTower(farSeoul, 330, -560, 230);
   // bridge across the river
   box(farSeoul, 760, 2.2, 8, M(0xe8ebef, false), 400, 9, -400);
   box(farSeoul, 760, 1.2, 1, M(0xbfc5cc, false), 400, 11, -396);
@@ -60002,6 +60003,27 @@ const farSeoul = new THREE.Group(); farSeoul.add(farSeoul);
 mergeStatic(farSeoul); window.__bldS.forEach(m => m.userData.bld = 1);
 const farBusan = buildFarBusan(), farDesert = buildFarDesert();
 
+// detailed low-poly buildings (merged later per material)
+function apt(g, x, z, w, d, h, col) { // Korean apartment block: body + window bands + roof
+  const b = M(col, false); b.userData.bld = 1;
+  box(g, w, h, d, b, x, h / 2, z);
+  for (let y = 3; y < h - 2; y += 3) { box(g, w * 0.92, 1.1, d + 0.3, winM, x, y, z); }
+  box(g, w * 0.3, 3, d * 0.5, b, x - w * 0.25, h + 1.5, z);
+  box(g, w + 0.6, 0.8, d + 0.6, M(0xc9ced6, false), x, h + 0.4, z);
+}
+function glassTower(g, x, z, w, d, h, col) {
+  const b = M(col, false); b.userData.bld = 1, b.userData.glass = 1;
+  box(g, w, h, d, b, x, h / 2, z);
+  for (let k = -1; k <= 1; k++) { box(g, 0.8, h, d + 0.4, M(0xdfe8f2, false), x + k * w / 3, h / 2, z); box(g, w + 0.4, h, 0.8, M(0xdfe8f2, false), x, h / 2, z + k * d / 3); }
+  for (let y = 6; y < h - 4; y += 9) box(g, w + 0.3, 0.6, d + 0.3, winG, x, y, z);
+  box(g, w * 0.7, 6, d * 0.7, b, x, h + 3, z); box(g, 1, 14, 1, M(0xd8dde4, false), x, h + 13, z);
+}
+function lotteTower(g, x, z, h) {
+  const b = M(0xcfdde9, false); b.userData.bld = 1;
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(3, 20, h, 4, 1), b); m.position.set(x, h / 2, z); m.rotation.y = Math.PI / 4; g.add(m);
+  for (let y = 12; y < h - 20; y += 14) { const r = 20 - 17 * (y / h); const s2 = new THREE.Mesh(new THREE.CylinderGeometry(r + 0.4, r + 0.5, 1, 4), winG); s2.position.set(x, y, z); s2.rotation.y = Math.PI / 4; g.add(s2); }
+  box(g, 1.2, 28, 1.2, M(0xe6ecf2, false), x, h + 12, z);
+}
 function buildFarBusan() {
   const g = new THREE.Group(); far.add(g); g.visible = false;
   const W = M(0xf0f2f4, false), cab = M(0xe8ecf0, false); cab.userData.bridge = 1;
@@ -60022,8 +60044,8 @@ function buildFarBusan() {
   // glass towers + apartments along the beach
   const gl = [0x5f8fc4, 0x7aa6d6, 0x4a78b0].map(c => M(c, false)), ap = [0xf2f2ee, 0xe2e6ea, 0xd8dde2].map(c => M(c, false));
   [...gl, ...ap].forEach(m => m.userData.bld = 1);
-  for (let i = 0; i < 18; i++) { const h = rand(70, 170); box(g, rand(18, 30), h, rand(18, 30), gl[i % 3], rand(620, 900), h / 2, rand(-260, -620)); }
-  for (let i = 0; i < 40; i++) { const h = rand(25, 70); box(g, rand(14, 26), h, rand(12, 20), ap[i % 3], rand(250, 820), h / 2, rand(-640, -760)); }
+  for (let i = 0; i < 16; i++) glassTower(g, rand(620, 900), rand(-260, -620), rand(18, 28), rand(18, 28), rand(90, 190), [0x5f8fc4, 0x7aa6d6, 0x4a78b0][i % 3]);
+  for (let i = 0; i < 40; i++) apt(g, rand(250, 820), rand(-640, -780), rand(22, 36), rand(10, 13), rand(28, 70), [0xf2f2ee, 0xe2e6ea, 0xd8dde2][i % 3]);
   box(g, 380, 1, 700, M(0xead6a4, false), 760, -0.3, -200);   // beach
   for (let i = 0; i < 4; i++) { box(g, 3, 40, 3, M(0xd84a3a, false), 70 + i * 22, 20, -560); box(g, 30, 3, 3, M(0xd84a3a, false), 80 + i * 22, 40, -560); } // port cranes
   const cloudM = new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0xb8c4d6, flatShading: true, fog: false });
@@ -61785,7 +61807,7 @@ function applyWeather() { // = apply environment (city, time, rain)
   // lights at night
   headLamp.intensity = night ? 90 : 0; lampGlow.visible = night; bikeTailGlow.visible = night;
   M(0xf4f4e6).emissive.setHex(night ? 0xffe0a0 : 0x000000);
-  for (const m of Object.values(matCache)) { if (m.userData.bld) m.emissive.setHex(night ? (C === 'busan' ? 0x40305a : 0x3a3448) : 0); if (m.userData.bridge) m.emissive.setHex(night ? 0xa040ff : 0); }
+  for (const m of Object.values(matCache)) { if (m.userData.bld) m.emissive.setHex(night ? (C === 'busan' ? 0x40305a : 0x3a3448) : 0); if (m.userData.bridge) m.emissive.setHex(night ? 0xa040ff : 0); if (m.userData.win) m.emissive.setHex(night ? (m === winG ? 0x6fa8ff : 0xffc870) : 0); }
   vehicles.forEach(v => { if (v.tail) v.tail.color.setHex(night ? 0xff3020 : 0x8a1410); if (!v.nGlow) { v.nGlow = new THREE.Mesh(new THREE.PlaneGeometry(v.hw * 2.4, 4), tailGlowMat); v.nGlow.rotation.x = -Math.PI / 2; v.nGlow.position.set(0, 0.04, v.hl + 1.6); v.g.add(v.nGlow); } v.nGlow.visible = night; });
   segs.forEach(dressSeg);
   rain.visible = wSet === 'rain'; wet = wSet === 'rain' ? 0.78 : 1;
@@ -61951,6 +61973,7 @@ function recFrame(sdt) {
   LIMBS.forEach((L, i) => { if (L.mesh.visible) f.lv |= 1 << i; }); if (torso.visible) f.lv |= 256; if (cur.riderLean && cur.riderLean.visible) f.lv |= 512;
   debris.forEach((d, k) => { const g = d.g, o = k * 7; f.d.set([g.position.x, g.position.y, g.position.z, g.quaternion.x, g.quaternion.y, g.quaternion.z, g.quaternion.w], o); });
   pedRags.forEach((R, k) => { const o = k * 22; f.r[o] = R.on ? 1 : 0; for (let i = 0; i < 7; i++) { f.r[o + 1 + i * 3] = R.p[i].x; f.r[o + 2 + i * 3] = R.p[i].y; f.r[o + 3 + i * 3] = R.p[i].z; } });
+  if (state === 'ride' && !cur.cfg.board && !cur.cfg.car) f.lv |= 511;
   REC.frames.push(f);
   if (state === 'ride') while (REC.frames.length > 2 && REC.frames[0].t < REC.t - 4) REC.frames.shift();
   if (REC.frames.length > 1500) REC.frames.shift();
