@@ -205,12 +205,13 @@ body.rocketInv #fx{box-shadow:inset 0 0 80px 10px rgba(255,170,40,.55)}
 body.vr .hud,body.vr .tc,body.vr #rkBtn,body.vr #nmPop,body.vr #dmgPop,body.vr #fly{display:none!important}
 body.vr #topBar{opacity:.5;transform:scale(.8);transform-origin:top right}
 body.vr::after{content:"";position:fixed;left:50%;top:0;bottom:0;width:2px;margin-left:-1px;background:#000;z-index:4;pointer-events:none}
+#comboHUD{position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:6;pointer-events:none;color:#fff;background:rgba(20,25,34,.72);padding:8px 15px;border-radius:13px;min-width:145px;font-size:13px;font-weight:800;text-align:center}#comboHUD b{color:#ffcf62}#comboHUD i{display:block;height:3px;background:#ffcf62;margin-top:5px;transform-origin:left}#comboHUD[hidden]{display:none!important}
 </style>
 </head>
-<body class="garage">
+<body class="garage"><div id="comboHUD" hidden></div>
 <canvas id="fx" style="position:fixed;inset:0;pointer-events:none;z-index:4"></canvas>
 <div id="topBar"><span id="pauseBtn">❚❚ 일시정지</span><i></i><span id="setBtn">⚙ 설정</span></div>
-<div id="settings" class="ov"><div class="card sCard"><div class="sHead"><i></i>설정<button id="sX">✕</button></div><div class="sGrid"><div><div class="srow"><span>시점</span><div class="seg" data-k="view"><button data-v="1">1인칭</button><button data-v="3">3인칭</button></div></div><div class="srow"><span>조향</span><div class="seg" data-k="steer"><button data-v="btn">버튼</button><button data-v="tilt">기울이기</button></div></div><div class="srow"><span>소리</span><div class="seg" data-k="snd"><button data-v="on">켜짐</button><button data-v="off">꺼짐</button></div></div><div class="srow"><span>충돌 모드</span><div class="seg" data-k="gore"><button data-v="pts">일반</button><button data-v="cut">절단</button></div></div></div><div><div class="srow"><span>VR (카드보드)</span><div class="seg" data-k="vr"><button data-v="off">끔</button><button data-v="on">켬</button></div></div><div class="srow"><span>그래픽</span><div class="seg" data-k="gfx"><button data-v="lq">LQ</button><button data-v="hq">HQ</button></div></div><div class="srow"><span>날씨</span><div class="seg" data-k="weather"><button data-v="clear">맑음</button><button data-v="rain">비</button></div></div><div class="srow"><span>화면 흔들림</span><div class="seg" data-k="shake"><button data-v="on">켜짐</button><button data-v="off">꺼짐</button></div></div></div></div><button id="sClose">주행 계속</button></div></div>
+<div id="settings" class="ov"><div class="card sCard"><div class="sHead"><i></i>설정<button id="sX">✕</button></div><div class="sGrid"><div><div class="srow"><span>시점</span><div class="seg" data-k="view"><button data-v="1">1인칭</button><button data-v="3">3인칭</button></div></div><div class="srow"><span>조향</span><div class="seg" data-k="steer"><button data-v="btn">버튼</button><button data-v="tilt">기울이기</button></div></div><div class="srow"><span>소리</span><div class="seg" data-k="snd"><button data-v="on">켜짐</button><button data-v="off">꺼짐</button></div></div><div class="srow"><span>충돌 모드</span><div class="seg" data-k="gore"><button data-v="pts">일반</button><button data-v="cut">복셀</button></div></div></div><div><div class="srow"><span>VR (카드보드)</span><div class="seg" data-k="vr"><button data-v="off">끔</button><button data-v="on">켬</button></div></div><div class="srow"><span>그래픽</span><div class="seg" data-k="gfx"><button data-v="lq">LQ</button><button data-v="hq">HQ</button></div></div><div class="srow"><span>날씨</span><div class="seg" data-k="weather"><button data-v="clear">맑음</button><button data-v="rain">비</button></div></div><div class="srow"><span>화면 흔들림</span><div class="seg" data-k="shake"><button data-v="on">켜짐</button><button data-v="off">꺼짐</button></div></div></div></div><button id="sClose">주행 계속</button></div></div>
 <div id="fly" class="hud" style="display:none;left:50%;top:70px;transform:translateX(-50%);text-align:center;font-size:22px"></div>
 <div id="wanted" class="hud" style="display:none;left:50%;top:14px;transform:translateX(-50%);text-align:center"></div>
 <div id="nmPop"></div>
@@ -255,7 +256,7 @@ body.vr::after{content:"";position:fixed;left:50%;top:0;bottom:0;width:2px;margi
   <h1 id="oTitle">주행 종료</h1>
   <p class="oSub">이번 주행</p><div class="big" id="oDist">0.00 km</div>
   <div class="oRow"><span>♛ 최고 기록</span><b id="oBest">0.00 km</b></div>
-  <div class="oRow"><span>⌖ <span id="oFlyL">비거리</span></span><b><span id="oFly">-</span> <small>/ 최고 <span id="oBestFly">-</span></small></b></div>
+  <div class="oRow"><span>⌖ <span id="oFlyL">충돌 후 이동</span></span><b><span id="oFly">-</span> <small>/ 최고 <span id="oBestFly">-</span></small></b></div>
   <p id="oCoin" class="oDmgL"></p><div id="oMisBox"></div>
   <p class="oDmgL">데미지 <b id="oDmg">0점</b> · 최고 <b id="oDmgBest">0점</b></p>
   <button id="againBtn">▶ 다시 달리기</button>
@@ -60142,8 +60143,9 @@ function drawRider() {
   for (const L of LIMBS) {
     _a.subVectors(dp[L.b], dp[L.a]); const len = _a.length();
     L.mesh.position.addVectors(dp[L.a], dp[L.b]).multiplyScalar(0.5);
-    L.mesh.quaternion.setFromUnitVectors(UP, _a.multiplyScalar(1 / len)); L.mesh.scale.set(L.t, len + 0.06, L.t);
+    L.mesh.quaternion.setFromUnitVectors(UP, _a.multiplyScalar(1 / Math.max(len,1e-6))); L.mesh.scale.set(L.t, len + 0.06, L.t);
   }
+  for(const j of jointVisuals){j.m.position.copy(dp[j.i]);j.m.visible=torso.visible && !dead[j.i];}
   const up = _a.subVectors(dp[I.neck], dp[I.pel]); const tl = up.length(); up.normalize();
   const right = _b.subVectors(dp[I.rs], dp[I.ls]); right.addScaledVector(up, -right.dot(up)).normalize();
   const fw = _c.crossVectors(right, up);
@@ -60157,7 +60159,78 @@ function drawRider() {
     placeRX(RX.knL, dp[I.lk], 0, 0.02, -0.07, LIMBS[4].mesh.visible); placeRX(RX.knR, dp[I.rk], 0, 0.02, -0.07, LIMBS[6].mesh.visible);
     placeRX(RX.btL, dp[I.lf], 0, 0.0, -0.06, LIMBS[5].mesh.visible); placeRX(RX.btR, dp[I.rf], 0, 0.0, -0.06, LIMBS[7].mesh.visible); }
   if (typeof gloves !== 'undefined') for (const g of gloves) { g.m.position.copy(dp[g.i]); g.m.quaternion.copy(torso.quaternion); g.m.visible = LIMBS[g.i === I.lh ? 1 : 3].mesh.visible; g.m.material = LIMBS[g.i === I.lh ? 1 : 3].mesh.material; }
+  syncEquipment();
 }
+
+// Stylized equipment damage: pooled cubes, opaque armor, no anatomical surfaces.
+const voxelN = 180, voxelMat = new THREE.MeshLambertMaterial({color:0x8d98a4, flatShading:true});
+const voxels = new THREE.InstancedMesh(BOX, voxelMat, voxelN); scene.add(voxels); voxels.frustumCulled=false;
+const voxelData=Array.from({length:voxelN},()=>({p:new V3(),v:new V3(),life:0,size:0.06}));
+let voxelHead=0; const voxelHitAt=new Float64Array(PN.length).fill(-100);
+const jointVisuals=[I.le,I.re,I.lk,I.rk].map(i=>{const m=new THREE.Mesh(new THREE.IcosahedronGeometry(0.09,0),armorM);scene.add(m);m.visible=false;return {i,m};});
+// Closed armor shell tiles over an opaque inner liner.
+const equipmentPanels=[];
+function tileEquipment(source, particle, geometry){
+  const group=new THREE.Group();group.position.copy(source.position);group.quaternion.copy(source.quaternion);group.scale.copy(source.scale);source.parent.add(group);
+  const original=source.material;source.material=M(0x252931);source.scale.multiplyScalar(0.84);
+  const raw=(geometry||source.geometry).index?(geometry||source.geometry).toNonIndexed():(geometry||source.geometry).clone();
+  const pos=raw.attributes.position, pack={source,group,particle,tiles:[],mask:0};
+  for(let i=0;i<pos.count;i+=3){
+    const vertices=[0,1,2].map(k=>new V3().fromBufferAttribute(pos,i+k));
+    const center=new V3().add(vertices[0]).add(vertices[1]).add(vertices[2]).divideScalar(3);
+    const inside=vertices.map(v=>v.clone().multiplyScalar(0.84));const all=[...vertices,...inside];
+    const faces=[0,1,2,5,4,3,0,3,4,0,4,1,1,4,5,1,5,2,2,5,3,2,3,0];
+    const data=[];for(const n of faces){const v=all[n].clone().sub(center);data.push(v.x,v.y,v.z);}
+    const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(data,3));geo.computeVertexNormals();
+    const tile=new THREE.Mesh(geo,original);tile.position.copy(center);group.add(tile);pack.tiles.push(tile);
+  }
+  raw.dispose();equipmentPanels.push(pack);
+}
+tileEquipment(helmet.children[0],I.head,new THREE.IcosahedronGeometry(0.17,0));
+tileEquipment(RX.shL,I.ls);tileEquipment(RX.shR,I.rs);tileEquipment(RX.knL,I.lk);tileEquipment(RX.knR,I.rk);
+function syncEquipment(){
+  for(const pack of equipmentPanels){
+    pack.group.position.copy(pack.source.position);pack.group.quaternion.copy(pack.source.quaternion);
+    pack.group.visible=pack.source.visible;
+    pack.tiles.forEach((m,i)=>m.visible=!(pack.mask&(1<<i)));
+  }
+}
+function damageEquipment(i,sp){
+  const pack=equipmentPanels.find(x=>x.particle===i);if(!pack)return;
+  syncEquipment();scene.updateMatrixWorld(true);
+  const available=pack.tiles.map((m,n)=>({m,n})).filter(x=>!(pack.mask&(1<<x.n)));
+  available.sort((a,b)=>a.m.getWorldPosition(new V3()).distanceToSquared(p[i])-b.m.getWorldPosition(new V3()).distanceToSquared(p[i]));
+  const count=Math.min(available.length,Math.max(1,Math.floor((sp-5)/4)));
+  for(const {m,n} of available.slice(0,count)){
+    pack.mask|=1<<n;m.visible=false;
+    const fragment=new THREE.Mesh(m.geometry,m.material);m.matrixWorld.decompose(fragment.position,fragment.quaternion,fragment.scale);
+    const v=new V3().subVectors(p[i],q[i]).divideScalar(H).multiplyScalar(0.28).add(new V3(rand(-1,1),rand(1,3),rand(-1,1)));
+    addDebris(fragment,v,6,0);
+  }
+}
+
+function equipmentImpact(i,sp){
+  if(!gore || sp<7 || clock-voxelHitAt[i]<0.3)return;
+  voxelHitAt[i]=clock;
+  damageEquipment(i,sp);
+  const count=Math.min(30,Math.floor(sp));
+  for(let k=0;k<count;k++){
+    const d=voxelData[voxelHead++%voxelN]; d.p.copy(p[i]);
+    d.v.subVectors(p[i],q[i]).divideScalar(H).multiplyScalar(0.18);
+    d.v.add(new V3(rand(-2,2),rand(1,4),rand(-2,2)));d.life=rand(0.8,1.7);d.size=rand(0.035,0.075);
+  }
+}
+function updateVoxels(dt){
+  for(let i=0;i<voxelN;i++){
+    const d=voxelData[i];d.life=Math.max(0,d.life-dt);
+    if(d.life>0){d.v.y-=9.8*dt;d.v.multiplyScalar(Math.exp(-0.7*dt));d.p.addScaledVector(d.v,dt);
+      const floor=floorY(d.p.x)+d.size/2;if(d.p.y<floor){d.p.y=floor;d.v.y=Math.abs(d.v.y)*0.18;d.v.x*=0.75;d.v.z*=0.75;}
+      const sc=d.size*Math.min(1,d.life*4);_mx.compose(d.p,_q0,_s0.set(sc,sc,sc));
+    }else _mx.makeScale(0,0,0);
+    voxels.setMatrixAt(i,_mx);
+  }voxels.instanceMatrix.needsUpdate=true;
+}
+function resetVoxels(){equipmentPanels.forEach(pack=>pack.mask=0);syncEquipment();voxelData.forEach(d=>d.life=0);voxelHitAt.fill(-100);updateVoxels(0);}
 
 // ---------- gore: dismemberment, blood, guts ----------
 let flyFrom = new V3(), flyMax = 0, flyH = 0, inWater = false, gore = true, crashKmh = 0, fatal = false, maxImp = 0, overT = 0;
@@ -60209,14 +60282,13 @@ function addDebris(g, vel, spinMax, bleed) {
   scene.add(g); debris.push({ g, vel, av: new V3(rand(-1, 1), rand(-1, 1), rand(-1, 1)).multiplyScalar(spinMax), bleed });
 }
 function breakLimb(k) {
-  if (broken[k] || !gore) return; broken[k] = true;
-  const L = LIMB_DEF[k], c = new V3(); L.parts.forEach(i => c.add(p[i])); c.multiplyScalar(1 / L.parts.length);
-  const vel = pVel(L.parts[0], new V3()).add(_a.set(rand(-3, 3), rand(1.5, 4.5), rand(-3, 3)));
+  if (!LIMB_DEF[k] || broken[k] || !gore || state !== 'crash') return;
+  drawRider(); const L = LIMB_DEF[k], c = new V3(); L.parts.forEach(i => c.add(p[i])); c.multiplyScalar(1 / L.parts.length);
   const g = new THREE.Group(); g.position.copy(c);
-  for (const mi of L.meshes) { const src = LIMBS[mi].mesh, m = new THREE.Mesh(BOX, src.material); m.position.copy(src.position).sub(c); m.quaternion.copy(src.quaternion); m.scale.copy(src.scale); g.add(m); src.visible = false; }
+  for (const mi of L.meshes) { const src = LIMBS[mi].mesh, m = src.clone(true); m.visible = true; m.position.copy(src.position).sub(c); g.add(m); src.visible = false; }
   const cap = new THREE.Mesh(BOX, fleshMat); cap.position.copy(p[L.root]).sub(c); cap.scale.setScalar(0.17); g.add(cap);
-  addDebris(g, vel, 14, 1.8);
-  L.parts.forEach(i => { dead[i] = true; });
+  const vel = pVel(L.parts[0], new V3()); if (vel.length() > 45) vel.setLength(45); vel.add(_a.set(rand(-3, 3), rand(1.5, 4.5), rand(-3, 3)));
+  addDebris(g, vel, 14, 1.8); broken[k] = true; L.parts.forEach(i => dead[i] = true);
   stumps.push({ i: L.root, t: 3 });
   emitBlood(p[L.root], vel, 45, 3.5);
 }
@@ -60258,15 +60330,15 @@ function onImpact(i, sp) {
   if (state === 'ride') return;
   maxImp = Math.max(maxImp, sp); if (sp > fatalImp()) fatal = true;
   addDamage(i, sp);
+  equipmentImpact(i, sp);
   if (!gore) return;
-  // sp = speed along the contact normal only (sliding doesn't count)
   if (sp > 9) emitBlood(p[i], pVel(i, _b), Math.min(18, (sp - 6) / 2 | 0), 2);
-  const lb = partToLimb[i];
-  const kk = crashKmh >= 160 ? 0.6 : crashKmh >= 120 ? 0.75 : 1;
-  if (lb && sp > 12 * kk) breakLimb(lb);                                  // only the limb that took the hit
-  if ((i === I.pel || i === I.neck || i === I.ls || i === I.rs) && sp > 14 * kk) burstGuts(); // torso only on a big torso hit
+  const lb = partToLimb[i], kk = crashKmh >= 160 ? 0.6 : crashKmh >= 120 ? 0.75 : 1;
+  if (lb && sp > 12 * kk) breakLimb(lb);
+  if ((i === I.pel || i === I.neck || i === I.ls || i === I.rs) && sp > 14 * kk) burstGuts();
 }
 function updateGore(dt) {
+  updateVoxels(dt);
   for (const d of debris) {
     const inW = d.g.position.x > WX && d.g.position.y < WY;
     if (inW && !d.wet) { d.wet = true; emitSplash(d.g.position, d.vel.length()); }
@@ -60430,8 +60502,9 @@ function makeDyn(v) {
 }
 function hitVehicle(v, kind, closing, side, playerMass) {
   if (!v || !v.g || v.rail || !VMASS[v.type]) return;
+  damageTraffic(v,kind,closing,side);
   const d = makeDyn(v), m = VMASS[v.type], mp = playerMass ?? (cur && cur.cfg.car ? 1.1 : 0.45);
-  const dv = closing * mp / (mp + m) * 1.5, k = 1 / Math.sqrt(m);
+  const dv = Math.min(40, Math.max(0, closing) * mp / (mp + m) * 1.5), k = 1 / Math.sqrt(m);
   if (kind === 'front') {           // hit from behind: shoved forward, rear kicks up, spins by the offset of the hit
     d.vz -= dv; d.pitchV += -dv * 0.11 * k; d.vy += dv * 0.12 * k;
     d.yawV += clamp((P.x - v.x) / v.hw, -1, 1) * -dv * 0.16 * k + rand(-0.4, 0.4);
@@ -60446,11 +60519,15 @@ function chainHit(a, b) {           // a tumbling car knocks into another one
   const rvx = da.vx - db.vx, rvz = da.vz - db.vz, f = ma / (ma + mb) * 0.9;
   db.vx += rvx * f; db.vz += rvz * f; da.vx -= rvx * (1 - f) * 0.6; da.vz -= rvz * (1 - f) * 0.6;
   const sp = Math.hypot(rvx, rvz) * f;
+  const longitudinal=Math.abs(a.z-b.z)>Math.abs(a.x-b.x);
+  damageTraffic(b,longitudinal?(a.z>b.z?'front':'rear'):'side',sp,Math.sign(a.x-b.x)||1);
+  damageTraffic(a,longitudinal?(b.z>a.z?'front':'rear'):'side',sp,Math.sign(b.x-a.x)||1);
   db.yawV += rand(-1, 1) * sp * 0.12; db.rollV += Math.sign(rvx || 1) * -sp * 0.06; db.pitchV += -Math.abs(rvz) * f * 0.03;
 }
 function lift(r, hw, h) { const c = Math.cos(r), sn = Math.sin(r); return -Math.min(hw * sn, -hw * sn, hw * sn + h * c, -hw * sn + h * c, 0); }
 function updateDyn(v, dt) {
   const d = v.dyn; d.t += dt;
+  d.vy = Math.min(d.vy, 8); d.rollV = clamp(d.rollV, -9, 9); d.pitchV = clamp(d.pitchV, -5, 5); d.yawV = clamp(d.yawV, -4, 4);
   // roll: settles to the nearest resting side (0 upright, ±90° on its side, 180° on the roof)
   const rest = Math.abs(d.roll) < 0.6 ? 0 : (Math.round(d.roll / HALFPI) || Math.sign(d.roll)) * HALFPI; // tips past ~35°
   d.rollV += (-(d.roll - rest) * 8) * dt; d.rollV *= Math.exp(-(rest ? 7 : 2.6) * dt); d.roll += d.rollV * dt;
@@ -60481,6 +60558,9 @@ function updateDyn(v, dt) {
   }
 }
 function place(v, lane, z, kmh) {
+  resetTrafficDamage(v);
+  if(!eventLaneClear(lane,z,v,10,10)){v.active=false;v.g.visible=false;return;}
+  v.nm=null;
   v.dyn = null; v.sway = v.swayV = v.tilt = v.tiltV = v.pushV = 0; v.contactT = 0; v.g.rotation.set(0, 0, 0); v.g.position.y = 0;
   if (v.body.userData.c0) { v.body.color.copy(v.body.userData.c0); v.body.userData.c0 = null; }
   v.active = true; v.g.visible = true; v.lane = v.tLane = lane; v.x = v.px = laneX(lane); v.z = z; v.vx = 0;
@@ -60489,6 +60569,7 @@ function place(v, lane, z, kmh) {
 }
 function occupies(o, lane) { return Math.abs(o.x - laneX(lane)) < 2.9 || (o.lc > 0 && o.tLane === lane); }
 function laneFree(lane, z, self, back = 30, front = 24) {
+  if(!eventLaneClear(lane,z,self,back,front))return false;
   for (const o of vehicles) if (o.active && o !== self && occupies(o, lane) && o.z > z - front - o.hl && o.z < z + back + o.hl) return false;
   if (state === 'ride' && Math.abs(P.x - laneX(lane)) < 2.6 && P.z > z - front && P.z < z + back) return false;
   return true;
@@ -60504,6 +60585,7 @@ const H = 1 / 120;
 let best = 0; try { best = parseFloat(localStorage.getItem('hrr_best')) || 0; } catch (e) { }
 
 function reset() {
+  resetRoadEvents();resetVoxels();
   P.x = laneX(2); P.z = 0; P.v = 112 * KMH; P.vx = 0; P.lean = 0; P.shake = 0; camX = P.x * 0.8;
   for (const v of vehicles) { v.active = false; v.g.visible = false; }
   const truck = vehicles[0]; truck.body.color.set(0x1f5fd6);
@@ -60606,21 +60688,21 @@ document.getElementById('againBtn').onclick = start;
 // ---------- rider pose (riding) ----------
 function poseRider(dt) {
   const hov = cur.cfg.hover ? 0.05 * Math.sin(clock * 2.2) : cur.cfg.board ? 0.025 * Math.sin(clock * 3) : 0;
-  bike.position.set(P.x, hov, P.z); bike.rotation.set(0, -P.vx * 0.012, P.lean, 'YXZ');
+  bike.position.set(P.x, hov+Math.max(0,JUMP.y-JUMP.compression), P.z); bike.rotation.set(JUMP.pitch, -P.vx * 0.012, P.lean, 'YXZ');
   if (cur.cfg.board) { // rider leans first around the deck line between the feet, board follows later
     const th = -(P.leanFast - P.lean) * 1.1, rl = cur.riderLean;
     rl.rotation.set(th, 0, 0); rl.position.set(0, BOARD_PIVOT_Y - BOARD_PIVOT_Y * Math.cos(th), -BOARD_PIVOT_Y * Math.sin(th));
   }
   bike.updateMatrixWorld(true);
-  const vel = _c.set(P.vx, 0, -P.v);
+  const vel = _c.set(P.vx, JUMP.vy, -P.v);
   for (let i = 0; i < PN.length; i++) {
     if (cur.cfg.board) p[i].copy(hbPose[i]).applyMatrix4(cur.riderLean.matrixWorld);
     else { p[i].lerpVectors(poseUp[i], poseLocal[i], P.tuck); p[i].applyMatrix4(bike.matrixWorld); }
     q[i].copy(p[i]).addScaledVector(vel, -H);
   }
   bikeShadow.position.set(P.x, 0.03, P.z); bikeShadow.rotation.z = 0;
-  const hgt = cur.cfg.hover ? 0.33 + hov : cur.cfg.board ? 0.24 + hov : 0;
-  bikeShadowMat.opacity = 0.3 - hgt * 0.35; bikeShadow.scale.set(cur.hw * 2.2 + hgt * 0.6, cur.hl * 2 + hgt * 0.8, 1);
+  const hgt = JUMP.y + (cur.cfg.hover ? 0.33 + hov : cur.cfg.board ? 0.24 + hov : 0);
+  bikeShadowMat.opacity = Math.max(.03,0.3/(1+hgt*.4)); bikeShadow.scale.set(cur.hw * 2.2 + hgt * 0.6, cur.hl * 2 + hgt * 0.8, 1);
 }
 
 // ---------- traffic ----------
@@ -60628,12 +60710,202 @@ function obstacleList() {
   if (state === 'ride') return [{ x: P.x, z: P.z, hw: cur.hw + 0.05, hl: cur.hl, v: P.v }];
   return [{ x: p[I.pel].x, z: p[I.pel].z, hw: 1.0, hl: 1.0, v: 0 }, { x: B.pos.x, z: B.pos.z, hw: 1.0, hl: 1.2, v: 0 }];
 }
+// Road events: pooled scene geometry and a single bike/rider vertical state.
+// Bounded reusable impact pool: dust, metal and glass.
+const roadImpactPool=Array.from({length:72},()=>{const m=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial({color:0xc9c1ae,transparent:true,depthWrite:false}));m.visible=false;scene.add(m);return {m,t:0,life:1,v:new THREE.Vector3(),floor:0,dust:true};});
+let roadImpactCursor=0;
+function emitRoadImpact(x,y,z,power,color=0xc9c1ae,debris=false){
+ const count=debris?22:Math.round(12+Math.min(12,power));
+ for(let i=0;i<count;i++){const f=roadImpactPool[roadImpactCursor++%roadImpactPool.length],a=Math.random()*Math.PI*2,sp=1+Math.random()*Math.min(6,power*.5);f.t=f.life=debris?1.3+Math.random()*.5:.45+Math.random()*.3;f.floor=y;f.dust=!debris;f.m.visible=true;f.m.material.color.setHex(debris&&i%3===0?0xa3d7df:color);f.m.material.opacity=debris?.9:.55;f.size=debris?.07+Math.random()*.16:.12+Math.random()*.16;f.m.scale.set(f.size,debris?f.size*.2:f.size*.5,f.size);f.m.position.set(x+Math.cos(a)*.25,y+.08,z+Math.sin(a)*.35);f.v.set(Math.cos(a)*sp,debris?1+Math.random()*3:.4+Math.random(),Math.sin(a)*sp);}
+}
+function updateRoadImpact(dt){for(const f of roadImpactPool){if(f.t<=0)continue;f.t-=dt;f.m.visible=f.t>0;if(!f.m.visible)continue;f.v.y-=(f.dust?.8:9.8)*dt;f.m.position.addScaledVector(f.v,dt);if(f.m.position.y<f.floor+.02){f.m.position.y=f.floor+.02;f.v.y=Math.abs(f.v.y)*.18;f.v.x*=.8;f.v.z*=.8;}f.m.material.opacity=(f.dust?.55:.9)*Math.max(0,f.t/f.life);if(f.dust){const s=f.size*(1+(1-f.t/f.life)*3);f.m.scale.set(s,s*.45,s);}else{f.m.rotation.x+=dt*4;f.m.rotation.z+=dt*3;}}}
+function resetRoadImpact(){for(const f of roadImpactPool){f.t=0;f.m.visible=false;}}
+// Per-vehicle geometry snapshots keep recycled vehicles pristine and materials isolated.
+function prepareDamageModels(v){
+ if(v.damageParts)return;
+ v.damageParts=[];v.damageStages={front:0,rear:0,left:0,right:0};
+ v.g.traverse(m=>{if(!m.isMesh||![v.body,glassM,darkTrim,v.tail,v.blOff].includes(m.material))return;
+  m.geometry=m.geometry.clone();v.damageParts.push({m,original:new Float32Array(m.geometry.attributes.position.array),glass:m.material===glassM});
+ });
+ // Dedicated folded panels, hidden until the corresponding zone is damaged.
+ v.foldedPanels={};
+ for(const zone of ['front','rear','left','right']){
+  const g=new THREE.Group();g.name='Damage_'+zone;v.g.add(g);g.visible=false;
+  const longitudinal=zone==='front'||zone==='rear',sign=zone==='front'||zone==='left'?-1:1;
+  const width=longitudinal?v.hw*1.7:.12,depth=longitudinal?.55:Math.min(1.5,v.hl);
+  const panel=new THREE.Mesh(new THREE.BoxGeometry(width,.10,depth),v.body);panel.name=longitudinal?'Folded_body_panel':'Buckled_door';
+  panel.position.set(longitudinal?0:sign*(v.hw-.18),longitudinal?.78:.85,longitudinal?sign*(v.hl-.65):0);
+  panel.rotation.set(longitudinal?sign*.5:0,0,longitudinal?0:sign*.3);g.add(panel);
+  const crease=new THREE.Mesh(new THREE.BoxGeometry(longitudinal?width:.13,.045,longitudinal?.04:depth),darkTrim);crease.position.copy(panel.position);crease.position.y+=.06;g.add(crease);v.foldedPanels[zone]=g;
+ }
+}
+function showDamageModels(v,stages){
+ if(!v.damageParts)return;v.damageStages={...stages};
+ for(const part of v.damageParts){const a=part.m.geometry.attributes.position,o=part.original;
+  for(let i=0;i<a.count;i++){
+   let x=o[i*3],y=o[i*3+1],z=o[i*3+2];const top=clamp((y-.25)/.45,0,1);
+   for(const zone of ['front','rear','left','right']){const st=stages[zone]||0;if(!st)continue;
+    const longitudinal=zone==='front'||zone==='rear',sign=zone==='front'||zone==='left'?-1:1;
+    const coord=longitudinal?o[i*3+2]:o[i*3],extent=longitudinal?v.hl:v.hw;
+    const k=clamp((sign*coord/extent-(longitudinal?.55:.6))/(longitudinal?.45:.4),0,1)*top;
+    const crush=st===1?(longitudinal?.35:.15):(longitudinal?.8:.32);
+    if(longitudinal)z-=sign*k*crush;else x-=sign*k*crush;
+    y-=k*(st===1?.08:.22);
+   }a.setXYZ(i,x,y,z);
+  }a.needsUpdate=true;part.m.geometry.computeVertexNormals();part.m.geometry.computeBoundingSphere();part.m.visible=!(part.glass&&Object.values(stages).some(n=>n===2));
+ }
+ for(const zone of Object.keys(v.foldedPanels))v.foldedPanels[zone].visible=stages[zone]>0;
+}
+function damageTraffic(v,kind,speed,side=1){
+ if(!v||!v.g||speed<5)return;prepareDamageModels(v);
+ const zone=kind==='front'?'rear':kind==='rear'?'front':side>0?'right':'left';
+ v.damageZones ||= {front:0,rear:0,left:0,right:0};v.damageZones[zone]=Math.min(1,v.damageZones[zone]+speed/65);
+ const old=v.damageStages[zone]||0,stage=v.damageZones[zone]>=.65?2:v.damageZones[zone]>=.16?1:0;
+ v.damageLevel=Math.max(...Object.values(v.damageZones));
+ if(stage===old)return;showDamageModels(v,{...v.damageStages,[zone]:stage});
+ const longitudinal=zone==='front'||zone==='rear',sign=zone==='front'||zone==='left'?-1:1;
+ const local=new THREE.Vector3(longitudinal?0:sign*v.hw,.6,longitudinal?sign*v.hl:0);v.g.updateMatrixWorld(true);v.g.localToWorld(local);
+ emitRoadImpact(local.x,Math.max(.03,local.y),local.z,speed,v.body.color.getHex(),true);
+ if(stage===2){const g=new THREE.Group();g.name=longitudinal?'Detached_bumper':'Detached_door_panel';g.position.copy(local);g.quaternion.copy(v.g.quaternion);
+  const piece=new THREE.Mesh(new THREE.BoxGeometry(longitudinal?v.hw*1.7:.10,longitudinal?.18:.65,longitudinal?.16:1.0),longitudinal?darkTrim:v.body);piece.name='Vehicle_detached_part';g.add(piece);
+  addDebris(g,new V3((v.vx||0)+sign*1.5,1.3,-Math.min(32,Math.abs(v.v||0))*.65),3,0);
+ }
+}
+function resetTrafficDamage(v){v.damageLevel=0;v.damageZones=null;if(!v.damageParts)return;showDamageModels(v,{front:0,rear:0,left:0,right:0});}
+
+const JUMP={y:0,vy:0,air:false,pitch:0,start:0,peak:0,compression:0,route:null};
+const eventHUD=document.createElement('div');eventHUD.id='eventHUD';eventHUD.style.cssText='position:fixed;top:78px;left:50%;transform:translateX(-50%);padding:7px 14px;border-radius:12px;background:#17212dcc;color:white;font:bold 13px system-ui;pointer-events:none;z-index:5;text-align:center;display:none';document.body.appendChild(eventHUD);
+const eventDefs=[{type:'low',name:'낮은 경사판',lane:2,length:14,height:0.9},{type:'work',name:'공사 · 우측 2차선 통제',lane:4,length:80,height:0},{type:'construction',name:'공사 도약대',lane:1,length:20,height:1.8},{type:'tunnel',name:'터널',lane:0,length:110,height:0},{type:'bridge',name:'교량 도약로',lane:3,length:25,height:3.2}];
+const roadEvents=[];let jumpNotice='',jumpNoticeT=0;
+function wedge(parent,x,z,w,len,h){
+ const points=[-w/2,0,0,w/2,0,0,-w/2,h,-len,w/2,h,-len,-w/2,0,-len,w/2,0,-len];
+ const indices=[0,2,1,1,2,3,0,4,2,1,3,5,2,4,3,3,4,5,0,1,4,1,5,4];
+ const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(points,3));geo.setIndex(indices.flatMap((_,i)=>i%3===0?[indices[i],indices[i+2],indices[i+1]]:[]));geo.computeVertexNormals();const m=new THREE.Mesh(geo,M(0x525b64));m.position.set(x,.025,z);parent.add(m);
+ for(const dx of [-w/2+.12,w/2-.12]){const rail=box(parent,.15,.055,Math.hypot(len,h),0xffc540,x+dx,h/2+.065,z-len/2);rail.rotation.x=Math.atan2(h,len);}
+}
+function eventObstacle(x,z,hw,hl){return {x,z,hw,hl,v:0};}
+for(let i=0;i<eventDefs.length;i++){
+ const def=eventDefs[i],g=new THREE.Group(),e={...def,g,z:-(260+i*420),passed:false};scene.add(g);roadEvents.push(e);
+ const x=laneX(e.lane),yellow=0xffbe36;
+ if(e.type==='tunnel'){
+  box(g,1,7,110,0x626d78,-12,3.5,-55);box(g,1,7,110,0x626d78,12,3.5,-55);box(g,25,1,110,0x515b66,0,7,-55);
+  for(let z=0;z>=-110;z-=22){box(g,25,.3,.5,0x919ba3,0,6.4,z);box(g,.16,6,.3,0x9ba6af,-11.4,3,z);box(g,.16,6,.3,0x9ba6af,11.4,3,z);box(g,3,.08,1.5,new THREE.MeshBasicMaterial({color:0xffe5af}),0,6.3,z-8);}
+ }else if(e.type==='work'){
+  for(let z=0;z>=-80;z-=8){const cone=new THREE.Mesh(new THREE.ConeGeometry(.3,.85,6),M(0xf18125));cone.position.set(laneX(4)-1.7,.425,z);g.add(cone);box(g,.7,.08,.7,0x34383b,laneX(4)-1.7,.04,z);}
+  for(const lane of [4,5]){box(g,2.8,.9,.5,yellow,laneX(lane),.45,-14);for(let z=-28;z>=-68;z-=20)box(g,2.5,1.3,3,0x858b8d,laneX(lane),.65,z);}
+ }else{
+  wedge(g,x,0,3.0,e.length,e.height);
+  if(e.type==='construction'){for(let z=-e.length-2;z>-e.length-10;z-=3)box(g,2.2,.45,1.3,0xc59150,x,.225,z);}
+  if(e.type==='bridge'){
+   // Raised optional route with a real gap between decks; main road remains a bypass below.
+   box(g,3.0,.35,28,0x75838d,x,e.height-.175,-e.length-14-14);
+   for(let z=-e.length-15;z>-e.length-40;z-=10)box(g,.45,e.height,.7,0x9ca5ab,x,e.height/2,z);
+   const down=new THREE.Group();down.position.set(x,0,-e.length-14-28-25);down.rotation.y=Math.PI;g.add(down);wedge(down,0,0,3,25,e.height);
+  }
+ }
+ // Roadside advance board, outside the usable lane width.
+ box(g,.15,3.8,.15,0xbfc6ca,-12.4,1.9,55);box(g,3.5,1.3,.16,0xffbf32,-12.4,3.9,55);
+ for(let k=-1;k<=1;k++){const b=box(g,.14,.8,.18,0x333943,-12.4+k*.6,3.9,55.1);b.rotation.z=-.45;}
+ mergeStatic(g);g.position.z=e.z;
+}
+const roadTemplates=roadEvents.map(e=>{const g=e.g.clone(true);g.position.set(0,0,0);return g;});
+let lastRoadType=-1;
+function randomRoadEvent(e,z){
+ let idx=Math.floor(Math.random()*eventDefs.length);
+ if(idx===lastRoadType)idx=(idx+1+Math.floor(Math.random()*(eventDefs.length-1)))%eventDefs.length;
+ lastRoadType=idx;const def=eventDefs[idx];Object.assign(e,def);e.z=z;e.passed=false;
+ e.g.clear();e.g.add(roadTemplates[idx].clone(true));
+ const ramp=!['work','tunnel'].includes(def.type);e.lane=ramp?Math.floor(Math.random()*6):def.lane;
+ e.g.position.set(ramp?laneX(e.lane)-laneX(def.lane):0,0,z);
+}
+function recycleRoadEvent(e){
+ const far=Math.min(P.z-350,...roadEvents.filter(o=>o!==e).map(o=>o.z));
+ randomRoadEvent(e,far-(300+Math.random()*300));
+}
+function resetRoadEvents(){
+ resetRoadImpact();
+ Object.assign(JUMP,{y:0,vy:0,air:false,pitch:0,start:0,peak:0,compression:0,route:null});jumpNoticeT=0;eventHUD.style.display='none';
+ lastRoadType=-1;let next=-(240+Math.random()*180);roadEvents.forEach(e=>{randomRoadEvent(e,next);next-=300+Math.random()*300;});
+}
+let _evObs = null, _evObsT = -1;
+function eventTrafficObstacles(){
+ if (_evObsT === clock && _evObs) return _evObs; _evObsT = clock;
+ const out=_evObs=[];for(const e of roadEvents){if(e.type==='tunnel')continue;
+ const lanes=e.type==='work'?[4,5]:[e.lane],len=e.type==='bridge'?110:e.type==='work'?80:e.length+20;
+ for(const lane of lanes)out.push(eventObstacle(laneX(lane),e.z-len/2,1.6,len/2));}
+ return out;
+}
+function eventLaneClear(lane,z,self,back,front){return !eventTrafficObstacles().some(o=>Math.abs(laneX(lane)-o.x)<o.hw+1 && z+back>o.z-o.hl && z-front<o.z+o.hl);}
+function rampSurface(e,x,z){
+ if(!e||Math.abs(x-laneX(e.lane))>1.5-cur.hw*.35)return 0;
+ const d=e.z-z;
+ if(d>=0&&d<=e.length)return e.height*d/e.length;
+ if(e.type==='bridge'){
+  const start=e.length+14,end=start+28;
+  if(d>=start&&d<=end)return e.height;
+  if(d>end&&d<=end+25)return e.height*(1-(d-end)/25);
+ }
+ return 0;
+}
+function updateRoadEvents(dt,oldZ){
+ JUMP.compression*=Math.exp(-10*dt);jumpNoticeT=Math.max(0,jumpNoticeT-dt);
+ for(const e of roadEvents){if(e.z>P.z+200&&!JUMP.air){recycleRoadEvent(e);}}
+ const candidate=roadEvents.find(e=>!['work','tunnel'].includes(e.type)&&Math.abs(P.x-laneX(e.lane))<1.5-cur.hw*.35&&e.z-oldZ>=-2&&e.z-P.z<=e.length+110);
+ if(!JUMP.air){
+  const wasY=JUMP.y;let surface=rampSurface(candidate,P.x,P.z);
+  if(surface>wasY+.3)surface=0;
+  const exit=candidate&&oldZ>=candidate.z-candidate.length&&P.z<candidate.z-candidate.length;
+  if(exit||wasY>surface+.18){
+    JUMP.air=true;JUMP.route=candidate||JUMP.route;JUMP.start=P.z;JUMP.peak=wasY;
+    const slope=exit?candidate.height/candidate.length:0;JUMP.y=exit?candidate.height:wasY;const liftCap=candidate?.type==='bridge'?4.2:candidate?.type==='construction'?2.8:2;JUMP.vy=liftCap*Math.tanh(P.v*slope/liftCap);
+  }else{JUMP.y=surface;JUMP.vy=0;JUMP.route=candidate||null;JUMP.pitch=surface>0?-Math.atan((rampSurface(candidate,P.x,P.z-.1)-surface)/.1):0;}
+ }
+ if(JUMP.air){
+  const beforeY=JUMP.y;JUMP.vy-=9.8*dt;JUMP.y+=JUMP.vy*dt;JUMP.peak=Math.max(JUMP.peak,JUMP.y);
+  JUMP.pitch+=((clamp(-Math.atan2(JUMP.vy,Math.max(P.v,1)),-.35,.45))-JUMP.pitch)*Math.min(1,dt*5);
+  let ground=rampSurface(JUMP.route,P.x,P.z);if(beforeY<ground-.05)ground=0;
+  if(JUMP.vy<=0&&JUMP.y<=ground){
+    const impact=-JUMP.vy,distance=Math.max(0,JUMP.start-P.z);JUMP.y=ground;JUMP.vy=0;JUMP.air=false;JUMP.pitch=0;
+    emitRoadImpact(P.x,ground+.025,P.z,impact);snd('playGroundHit');
+    JUMP.compression=Math.min(.15,impact*.012);P.shake=Math.min(.7,impact*.035);
+    const clean=impact<15&&Math.abs(P.lean)<.5;const reward=clean?Math.min(500,Math.round(distance*5)):0;
+    RUN.jumpCoins+=reward;RUN.jumps++;RUN.bestJump=Math.max(RUN.bestJump,distance);
+    if(clean&&nmT>0)nmT=Math.min(3.5,nmT+1.5);
+    if(!clean)P.v*=.78;
+    jumpNotice=(clean?'안정적인 착지':'거친 착지')+' · '+distance.toFixed(1)+'m'+(reward?' · +₩'+reward:'');jumpNoticeT=2;
+  }
+ }
+ const work=roadEvents.find(e=>e.type==='work'&&P.z<e.z-10&&P.z>e.z-82&&P.x>laneX(4)-1.7);
+ if(work&&JUMP.y<1.4){P.z=Math.max(P.z,oldZ);P.v=Math.min(P.v,2);P.shake=.3;jumpNotice='공사 차선 통제 · 왼쪽으로 이동';jumpNoticeT=.3;}
+ const upcoming=roadEvents.filter(e=>e.z<P.z&&P.z-e.z<Math.max(160,P.v*4)).sort((a,b)=>b.z-a.z)[0];
+ const tunnel=roadEvents.find(e=>e.type==='tunnel'&&P.z<e.z&&P.z>e.z-e.length);
+ const night=ENV.time==='night',rainFactor=wSet==='rain'?.75:1;
+ hemi.intensity=(night?.8:1.6)*rainFactor*(tunnel?.58:1);sun.intensity=(night?.55:2.2)*(wSet==='rain'?.4:1)*(tunnel?.15:1);
+ let msg=JUMP.air?'점프 · '+Math.max(0,JUMP.start-P.z).toFixed(1)+'m':jumpNoticeT>0?jumpNotice:tunnel?'터널 · 전방 차량 주의':upcoming?upcoming.name+' · '+Math.round(P.z-upcoming.z)+'m'+(upcoming.type==='bridge'?' · 권장 70km/h 이상':''):'';
+ eventHUD.textContent=msg;eventHUD.style.display=msg?'block':'none';
+}
+
 // guardrails as static colliders (bike crash + ragdoll hits / lands on them)
 const RAILS = [-1, 1].map(s => ({ x: s * 11.35, z: 0, hw: 0.18, hl: 1e6, h: 0.95, vx: 0, v: 0, active: true, hit: false, lc: 0, blink: 0, rail: true }));
 const RAG_COLS = vehicles.concat(RAILS);
+// Reserve room for approaching traffic, not only the current gap.
+function mergeClear(v, lane){
+  if(!laneFree(lane,v.z,v,24,22))return false;
+  for(const o of vehicles){
+    if(!o.active||o===v||!occupies(o,lane))continue;
+    const rel=o.v-v.v,dz=o.z-v.z,t=rel?Math.max(0,Math.min(1.6,dz/rel)):0;
+    if(Math.abs(dz-rel*t)<o.hl+v.hl+7)return false;
+  }
+  if(state==='ride'){
+    const target=laneX(lane), nearX=Math.abs(P.x-target)<2.6 || Math.abs(P.x+P.vx*0.8-target)<2.6;
+    if(nearX){const rel=P.v-v.v,dz=P.z-v.z,t=rel?Math.max(0,Math.min(1.2,dz/rel)):0;
+      if(Math.abs(dz-rel*t)<v.hl+cur.hl+9)return false;}
+  }
+  return true;
+}
 function updateTraffic(dt) {
   if (dt <= 0) return;
-  const obs = obstacleList().concat(pedObstacles());
+  const obs = obstacleList().concat(pedObstacles(),eventTrafficObstacles());
   for (const v of vehicles) {
     if (!v.active) continue;
     if (v.dyn) { if (v.hit) v.hitT += dt; updateDyn(v, dt); if (v.z > focusZ + 90 || v.z < focusZ - 480) { v.active = false; v.g.visible = false; } continue; }
@@ -60664,13 +60936,13 @@ function updateTraffic(dt) {
         v.decT = rand(3, 8);
         if (Math.random() < 0.3 || (gap < 45 && lv < v.base - 3)) {
           const d = Math.random() < 0.5 ? -1 : 1;
-          for (const dd of [d, -d]) { const nl = v.lane + dd; if (nl >= 0 && nl < 6 && laneFree(nl, v.z, v)) { v.lc = 1; v.tLane = nl; v.blink = dd; v.lcT = 0; break; } }
+          for (const dd of [d, -d]) { const nl = v.lane + dd; if (nl >= 0 && nl < 6 && mergeClear(v,nl)) { v.lc = 1; v.tLane = nl; v.blink = dd; v.lcT = 0; break; } }
         }
       }
     }
-    if (v.lc === 1) { v.lcT += dt; if (v.lcT > 1.6) { if (laneFree(v.tLane, v.z, v, 20, 16)) { v.lc = 2; v.lcT = 0; v.x0 = v.x; } else if (v.lcT > 4) { v.lc = 0; v.blink = 0; } } }
+    if (v.lc === 1) { v.lcT += dt; if (v.lcT > 2.0) { if (mergeClear(v,v.tLane)) { v.lc = 2; v.lcT = 0; v.x0 = v.x; } else if (v.lcT > 4) { v.lc = 0; v.blink = 0; } } }
     if (v.lc === 2) {
-      v.lcT += dt; const k = Math.min(1, v.lcT / 3.2), s = k * k * (3 - 2 * k);
+      v.lcT += dt; const k = Math.min(1, v.lcT / (v.type === 'truck' ? 4.0 : 3.2)), s = k * k * (3 - 2 * k);
       v.x = v.x0 + (laneX(v.tLane) - v.x0) * s; v.g.rotation.y = -v.blink * 0.045 * Math.sin(Math.PI * k);
       if (k >= 1) { v.lane = v.tLane; v.lc = 0; v.blink = 0; v.g.rotation.y = 0; }
     }
@@ -60713,7 +60985,7 @@ function updateTraffic(dt) {
 function updateRide(dt) {
   const steer = (tiltOn || vrOn) && tiltV !== null && !inp.l && !inp.r ? tiltV : (inp.r ? 1 : 0) - (inp.l ? 1 : 0); P.steerIn = steer;
   const C = cur.cfg;
-  const latMax = (0.6 + C.lat * clamp(P.v / (C.lowV || 14), 0, 1)) * wet;
+  const latMax = (0.6 + C.lat * clamp(P.v / (C.lowV || 14), 0, 1)) * wet * (JUMP.air ? .45 : 1);
   const tv = steer * latMax, rate = steer ? C.steer : C.release;
   P.vx += clamp(tv - P.vx, -rate * dt, rate * dt);
   P.x += P.vx * dt;
@@ -60732,6 +61004,8 @@ function updateRide(dt) {
   P.v = Math.max(0, P.v + a * dt);
   const ppx = P.x - P.vx * dt, ppz = P.z;
   P.z -= P.v * dt;
+  updateRoadEvents(dt,ppz);
+  poseRider(dt);
   P.shake = Math.max(0, P.shake - dt);
   const leanT = -((P.vx * 0.6 + tv * 0.4) / 7) * C.leanMax * clamp(P.v / 10, 0.2, 1);
   P.lean += (leanT - P.lean) * Math.min(1, dt * C.leanRate);
@@ -60750,7 +61024,7 @@ function updateRide(dt) {
   updateTraffic(dt); nearMiss(dt);
   // collisions: impact judged by relative velocity along the contact normal
   for (const v of vehicles) {
-    if (!v.active) continue;
+    if (!v.active || JUMP.y > v.h + .2) continue;
     const dx = P.x - v.x, dz = P.z - v.z;
     const ox = v.hw + cur.hw - Math.abs(dx), oz = v.hl + cur.hl - Math.abs(dz);
     if (ox <= 0 || oz <= 0) continue;
@@ -60772,13 +61046,15 @@ function updateRide(dt) {
       P.x = v.x + s * (v.hw + cur.hw + 0.01); P.vx = v.vx + s * 1.8; P.v *= 0.97; P.shake = 0.5; if (!(v.contactT > clock) && !v.dyn && !v.police) { v.swayV += s * 0.9; v.pushV = -s * 1.4; v.contactT = clock + 0.4; }
     }
   }
-  updatePeople(dt, true); if (state !== 'ride') return;
+  updatePeople(dt, JUMP.y < .7); if (state !== 'ride') return;
   updatePolice(dt); if (state !== 'ride') return;
   P.lean = P.lean; poseRider(dt); bike.rotation.z = lean; bike.updateMatrixWorld();
 }
 
 // ---------- crash: rider & bike become independent bodies ----------
 function crash(kind, veh, closing, side = 1) {
+  eventHUD.style.display="none";
+  nmT=0;RUN.streak=0;comboHUD.hidden=true;
   snd('playCrash'); sndSlid = false;
   state = 'crash'; crashReal = 0; settleT = 0; physAcc = 0;
   finalKm = Math.max(0, -P.z / 1000);
@@ -60794,8 +61070,8 @@ function crash(kind, veh, closing, side = 1) {
   for (let i = 0; i < PN.length; i++) {
     if (kind === 'front' || kind === 'rear') {
       const base = kind === 'rear' ? carV : V;
-      if (upper.has(i)) vel.copy(base).add(_a.set(rand(-.4, .4), 2.4 + 0.17 * closing, 0));
-      else vel.copy(base).lerp(carV, kind === 'rear' ? 0 : 0.5).add(_a.set(rand(-.3, .3), 1.3 + 0.07 * closing, 0));
+      if (upper.has(i)) vel.copy(base).add(_a.set(rand(-.4, .4), Math.min(22, 2.4 + 0.17 * closing), 0));
+      else vel.copy(base).lerp(carV, kind === 'rear' ? 0 : 0.5).add(_a.set(rand(-.3, .3), Math.min(13, 1.3 + 0.07 * closing), 0));
     } else {
       const lat = side * (upper.has(i) ? 1.6 + closing * 0.55 : 0.6 + closing * 0.2);
       const railK = veh.rail ? (upper.has(i) ? 1 : 0.6) : 0; // highside over a waist-high guardrail
@@ -60871,13 +61147,65 @@ function selfCollide() {
 }
 const _tmpV = new V3();
 function _tmpDot(pt, A, dir) { return (pt.x - A.x) * dir.x + (pt.y - A.y) * dir.y + (pt.z - A.z) * dir.z; }
+// Segment-volume contacts supplement the existing particle contacts.
+const bodyCapsules = LIMBS.map(L=>({a:L.a,b:L.b,r:L.t*0.52}));
+bodyCapsules.push({a:I.neck,b:I.pel,r:0.19});
+const capA=new V3(),capB=new V3(),capD=new V3(),capN=new V3();
+const jointUp=new V3(),jointRight=new V3(),jointFront=new V3();
+function volumeContacts(){
+  for(let a=0;a<bodyCapsules.length;a++)for(let b=a+1;b<bodyCapsules.length;b++){
+    const A=bodyCapsules[a],B=bodyCapsules[b];
+    if(A.a===B.a||A.a===B.b||A.b===B.a||A.b===B.b)continue;
+    // Shoulder/hip attachment regions naturally overlap the torso volume.
+    if(b===bodyCapsules.length-1 && [I.ls,I.rs,I.lhip,I.rhip].includes(A.a))continue;
+    if(dead[A.a]||dead[A.b]||dead[B.a]||dead[B.b])continue;
+    // Symmetric interior samples catch crossing limbs that endpoint spheres miss.
+    for(let pass=0;pass<2;pass++){
+      const C=pass?B:A,D=pass?A:B;
+      for(const t of [0.25,0.5,0.75]){
+        capA.lerpVectors(p[C.a],p[C.b],t);capD.subVectors(p[D.b],p[D.a]);
+        const u=clamp(capB.subVectors(capA,p[D.a]).dot(capD)/(capD.lengthSq()||1e-8),0,1);
+        capB.copy(p[D.a]).addScaledVector(capD,u);capN.subVectors(capA,capB);
+        const dist=capN.length(),limit=C.r+D.r;
+        if(dist>=limit)continue;
+        if(dist<1e-6)capN.set(1,0,0);else capN.divideScalar(dist);
+        const wa=IM[C.a]*(1-t),wb=IM[C.b]*t,wc=IM[D.a]*(1-u),wd=IM[D.b]*u;
+        const den=wa*(1-t)+wb*t+wc*(1-u)+wd*u;
+        capN.multiplyScalar((limit-dist)*0.65/(den||1));
+        p[C.a].addScaledVector(capN,wa);p[C.b].addScaledVector(capN,wb);
+        p[D.a].addScaledVector(capN,-wc);p[D.b].addScaledVector(capN,-wd);
+      }
+    }
+  }
+}
+const jointLimits=[['ls','le','lh',20,172],['rs','re','rh',20,172],['lhip','lk','lf',30,174],['rhip','rk','rf',30,174]].map(([a,b,c,min,max])=>({a:I[a],b:I[b],c:I[c],min:min*Math.PI/180,max:max*Math.PI/180}));
+function limitJoints(){
+  jointUp.subVectors(p[I.neck],p[I.pel]).normalize();jointRight.subVectors(p[I.rs],p[I.ls]).normalize();
+  jointFront.crossVectors(jointUp,jointRight).normalize();
+  for(const J of jointLimits){
+    if(dead[J.a]||dead[J.b]||dead[J.c])continue;
+    const l1=p[J.a].distanceTo(p[J.b]),l2=p[J.b].distanceTo(p[J.c]);
+    const min=Math.sqrt(Math.max(0,l1*l1+l2*l2-2*l1*l2*Math.cos(J.min)));
+    const max=Math.sqrt(Math.max(0,l1*l1+l2*l2-2*l1*l2*Math.cos(J.max)));
+    capN.subVectors(p[J.c],p[J.a]);const d=capN.length();
+    if(d>1e-6){const target=clamp(d,min,max);capN.multiplyScalar((d-target)/d*0.6);p[J.a].addScaledVector(capN,0.5);p[J.c].addScaledVector(capN,-0.5);}
+
+  }
+}
+
+const correctionBefore=PN.map(()=>new V3());
 function stepRagdoll(h) {
   const g = -9.8 * h * h;
   for (let i = 0; i < PN.length; i++) {
     if (dead[i]) continue;
-    tmpD.subVectors(p[i], q[i]).multiplyScalar(0.999); q[i].copy(p[i]); p[i].add(tmpD); p[i].y += g;
+    tmpD.subVectors(p[i], q[i]);
+    // Quadratic drag: stable implicit speed reduction, timestep independent.
+    const speed=tmpD.length()/h;
+    tmpD.multiplyScalar(Math.exp(-0.12*h)/(1+0.006*speed*h));
+    q[i].copy(p[i]); p[i].add(tmpD); p[i].y += g;
   }
   for (let it = 0; it < 10; it++) {
+    for(let i=0;i<PN.length;i++)correctionBefore[i].copy(p[i]);
     for (const c of cons) {
       if (dead[c.a] || dead[c.b]) continue;
       const a = p[c.a], b = p[c.b]; tmpD.subVectors(b, a); const L = tmpD.length() || 1e-6;
@@ -60885,8 +61213,16 @@ function stepRagdoll(h) {
       const wa = IM[c.a] / (IM[c.a] + IM[c.b]), k = c.s * (L - c.r) / L;
       a.addScaledVector(tmpD, wa * k); b.addScaledVector(tmpD, -(1 - wa) * k);
     }
+    limitJoints();
     selfCollide();
-    for (let i = 0; i < PN.length; i++) { const f = floorY(p[i].x) + RAD[i]; if (p[i].y < f) p[i].y = f; }
+    if(it % 2 === 0 || it === 9) volumeContacts();
+    // Geometric overlap corrections must not become velocity in Verlet history.
+    for(let i=0;i<PN.length;i++){
+      q[i].x+=p[i].x-correctionBefore[i].x;
+      q[i].y+=p[i].y-correctionBefore[i].y;
+      q[i].z+=p[i].z-correctionBefore[i].z;
+    }
+    for (let i = 0; i < PN.length; i++) { if(dead[i])continue; const f = floorY(p[i].x) + RAD[i]; if (p[i].y < f) {q[i].y+=f-p[i].y;p[i].y=f;} }
   }
   for (let i = 0; i < PN.length; i++) {
     if (dead[i]) continue;
@@ -60898,7 +61234,7 @@ function stepRagdoll(h) {
     if (pi.y <= fl + r + 0.002 && q[i].y > fl + r + 0.01 && fl === 0) onImpact(i, (q[i].y - pi.y) / h + 0.3 * Math.hypot(pi.x - q[i].x, pi.z - q[i].z) / h);
     // ground: small bounce + Coulomb sliding friction
     if (pi.y <= fl + r + 0.002) {
-      const vy = pi.y - q[i].y; if (vy < 0) q[i].y = pi.y + vy * 0.25;
+      q[i].y = pi.y; // Ground absorbs vertical impact; no artificial rebound.
       const dx = pi.x - q[i].x, dz = pi.z - q[i].z, s = Math.hypot(dx, dz);
       if (s > 0) { const k = Math.max(0, s - 8.0 * h * h) / s * 0.997; q[i].x = pi.x - dx * k; q[i].z = pi.z - dz * k; }
     }
@@ -60908,12 +61244,14 @@ function stepRagdoll(h) {
       const dx = pi.x - v.x, dy = pi.y - v.h / 2, dz = pi.z - v.z;
       const px = v.hw + r - Math.abs(dx), py = v.h / 2 + r - Math.abs(dy), pz = v.hl + r - Math.abs(dz);
       if (px <= 0 || py <= 0 || pz <= 0) continue;
+      const beforeContact=pi.clone();
       if (py <= px && py <= pz) { nrm.set(0, Math.sign(dy), 0); pi.y += nrm.y * py; }
       else if (px <= pz) { nrm.set(Math.sign(dx), 0, 0); pi.x += nrm.x * px; }
       else { nrm.set(0, 0, Math.sign(dz)); pi.z += nrm.z * pz; }
+      q[i].add(_a.copy(pi).sub(beforeContact));
       carD.set(v.vx * h, 0, -v.v * h);
       tmpD.subVectors(pi, q[i]).sub(carD);
-      const rn = tmpD.dot(nrm); if (rn < 0) { tmpD.addScaledVector(nrm, -rn * 1.3); onImpact(i, -rn / h); }
+      const rn = tmpD.dot(nrm); if (rn < 0) { tmpD.addScaledVector(nrm, -rn * 1.05); onImpact(i, -rn / h); }
       if (nrm.y > 0) { tmpD.x *= 0.93; tmpD.z *= 0.93; }
       tmpD.add(carD); q[i].subVectors(pi, tmpD);
       v.hit = true;
@@ -60955,10 +61293,7 @@ function updateCrash(dt) {
     over.classList.add('show');
   }
 }
-function twitch(dt) { // injured (not fatal): limbs move a little after landing
-  if (fatal || crashReal < 2.4 || overT > 5) return;
-  if (Math.random() < dt * 2.2) { const ids = [I.lh, I.rh, I.lf, I.rf, I.head], i = ids[Math.random() * ids.length | 0]; if (!dead[i]) q[i].add(_a.set(rand(-1, 1), rand(0.3, 1.2), rand(-1, 1)).multiplyScalar(-0.9 * H)); }
-}
+function twitch(dt) {} // No spontaneous post-impact impulses.
 function updateOver(dt) { // keep scene alive behind result card
   if (wasBusted) { updateTraffic(dt); updatePeople(dt, false); updatePolice(dt); return; }
   overT += dt; twitch(dt);
@@ -61026,7 +61361,7 @@ function updateCamera(dt) {
       fov = 74 + sk * 22;
     } else {
       const back = 3.75 + cur.hl;
-      camPos.set(camX + jx, 2.0 - sk * 0.3 + jy, P.z + back - sk * 0.9); camLook.set(camX + (P.x - camX) * 0.5, 1.0, P.z - 16);
+      camPos.set(camX + jx, 2.0 + JUMP.y*.8 - sk * 0.3 + jy, P.z + back - sk * 0.9); camLook.set(camX + (P.x - camX) * 0.5, 1.0+JUMP.y*.7, P.z - 16);
       fov = 60 + sk * 20 + P.near * 7;
       if (Math.abs(lookYaw) + Math.abs(lookPitch) > 0.01) { _c.set(P.x, 1.1, P.z); orbit(_c, camPos); camLook.lerp(_c, Math.min(1, Math.abs(lookYaw) * 1.5 + Math.abs(lookPitch))); camPushOut(camPos, 0.4); }
     }
@@ -61207,9 +61542,11 @@ function stepPedRag(R, h) {
       const dx = pi.x - v.x, dy = pi.y - v.h / 2, dz = pi.z - v.z, r = 0.1;
       const px = v.hw + r - Math.abs(dx), py = v.h / 2 + r - Math.abs(dy), pz = v.hl + r - Math.abs(dz);
       if (px <= 0 || py <= 0 || pz <= 0) continue;
+      const beforeContact=pi.clone();
       if (py <= px && py <= pz) { nrm.set(0, Math.sign(dy), 0); pi.y += nrm.y * py; } else if (px <= pz) { nrm.set(Math.sign(dx), 0, 0); pi.x += nrm.x * px; } else { nrm.set(0, 0, Math.sign(dz)); pi.z += nrm.z * pz; }
+      q[i].add(_a.copy(pi).sub(beforeContact));
       carD.set(v.vx * h, 0, -v.v * h); tmpD.subVectors(pi, R.q[i]).sub(carD);
-      const rn = tmpD.dot(nrm); if (rn < 0) tmpD.addScaledVector(nrm, -rn * 1.3); if (nrm.y > 0) { tmpD.x *= 0.93; tmpD.z *= 0.93; }
+      const rn = tmpD.dot(nrm); if (rn < 0) tmpD.addScaledVector(nrm, -rn * 1.05); if (nrm.y > 0) { tmpD.x *= 0.93; tmpD.z *= 0.93; }
       tmpD.add(carD); R.q[i].subVectors(pi, tmpD);
     }
   }
@@ -61720,7 +62057,7 @@ const META = { coins: LS('hrr_coins', 0), owned: LS('hrr_owned', ['Delivery']), 
 const saveMeta = () => { LSset('hrr_coins', META.coins); LSset('hrr_owned', META.owned); LSset('hrr_helmet', META.helmet); LSset('hrr_armor', META.armor); LSset('hrr_rocket', META.rocket); LSset('hrr_mis', META.mis); };
 const gearCost = lv => [5000, 12000, 25000][lv];
 const fatalKmh = () => 120 + META.helmet * 30, fatalImp = () => 17 + META.armor * 4;
-const RUN = { near: 0, streak: 0, maxKmh: 0, fly: 0 };
+const RUN = { near: 0, streak: 0, maxStreak:0, nearCoins:0, jumps:0,jumpCoins:0,bestJump:0, maxKmh: 0, fly: 0 };
 const MIS_POOL = [
   () => { const g = [5, 10, 20][irand(0, 2)]; return { t: 'near', g, r: g * 120, d: `아슬아슬 추월 ${g}번` }; },
   () => { const g = [1, 2, 4][irand(0, 2)]; return { t: 'km', g, r: g * 1500, d: `한 판에 ${g}km 달리기` }; },
@@ -61733,17 +62070,20 @@ function newMis(ex) { for (let k = 0; k < 20; k++) { const m = MIS_POOL[irand(0,
 if (!META.mis) { META.mis = []; while (META.mis.length < 3) META.mis.push(newMis(META.mis)); saveMeta(); }
 function runVal(t) { return t === 'near' ? RUN.near : t === 'km' ? finalKm : t === 'spd' ? RUN.maxKmh : t === 'fly' ? RUN.fly : dmg; }
 function settleRun() { // called once when the result card opens
-  const earn = Math.round(finalKm * 600 + dmg / 40 + RUN.near * 50);
+  const earn = Math.round(finalKm * 600 + dmg / 40 + RUN.nearCoins + RUN.jumpCoins);
   let misTxt = '', misEarn = 0;
   META.mis = META.mis.map(m => { if (runVal(m.t) >= m.g) { misEarn += m.r; misTxt += `<div class="oMis">✓ ${m.d} <b>+₩${m.r.toLocaleString()}</b></div>`; return newMis(META.mis); } return m; });
   META.coins += earn + misEarn; saveMeta();
-  document.getElementById('oCoin').innerHTML = `획득 <b>₩${(earn + misEarn).toLocaleString()}</b> · 보유 ₩${META.coins.toLocaleString()}` + (RUN.near ? ` · 아슬 추월 ${RUN.near}` : '');
+  document.getElementById('oCoin').innerHTML = `획득 <b>₩${(earn + misEarn).toLocaleString()}</b> · 보유 ₩${META.coins.toLocaleString()}` + (RUN.jumps ? ` · 점프 ${RUN.jumps}회 / 최고 ${RUN.bestJump.toFixed(1)}m / ₩${RUN.jumpCoins}` : '') + (RUN.near ? ` · 근접 추월 ${RUN.near}회 / 최고 ${RUN.maxStreak}연속 / ₩${RUN.nearCoins}` : '');
   document.getElementById('oMisBox').innerHTML = misTxt;
 }
-function resetRun() { RUN.near = 0; RUN.streak = 0; RUN.maxKmh = 0; RUN.fly = 0; }
+function resetRun() { RUN.near = 0; RUN.streak = 0; RUN.maxStreak=0; RUN.nearCoins=0; RUN.jumps=0;RUN.jumpCoins=0;RUN.bestJump=0; nmT=0; comboHUD.hidden=true; RUN.maxKmh = 0; RUN.fly = 0; }
 // near miss: closest side gap while alongside a car, judged once we are past it
-const nmPop = document.getElementById('nmPop'); let nmT = 0;
+const nmPop = document.getElementById('nmPop'), comboHUD=document.getElementById('comboHUD'); let nmT = 0;
 function nearMiss(dt) {
+  if(JUMP.air){nmT=Math.max(0,nmT-dt);comboHUD.hidden=true;return;}
+  nmT=Math.max(0,nmT-dt);if(nmT===0)RUN.streak=0;
+
   RUN.maxKmh = Math.max(RUN.maxKmh, P.v * 3.6);
   for (const v of vehicles) {
     if (!v.active || v.police) continue;
@@ -61753,15 +62093,18 @@ function nearMiss(dt) {
     if (Math.abs(dz) < v.hl + cur.hl) v.nm.gap = Math.min(v.nm.gap, Math.abs(P.x - v.x) - v.hw - cur.hw);
     if (!v.nm.done && dz < -(v.hl + cur.hl + 0.5)) {
       v.nm.done = true;
-      if (v.nm.gap < 0.85 && P.v - v.v > 8 && P.v * 3.6 > 80) {
-        snd('playWhoosh'); RUN.near++; RUN.streak = nmT > 0 ? RUN.streak + 1 : 1; nmT = 2.5;
-        P.v = Math.min(cur.cfg.vmax / 3.6, P.v + 2.5 + RUN.streak * 0.5);
-        nmPop.innerHTML = `${['THAT WAS CLOSE!', '칼치기!', '아슬아슬!', 'CLOSE CALL!', '종이 한 장 차이!', '스쳤다!', '휴~ 살았다!'][irand(0, 6)]}${RUN.streak > 1 ? ` <b>x${RUN.streak}</b>` : ''}<small>+₩${50 * RUN.streak}</small>`;
+      if (!v.hit && v.nm.gap >= 0 && v.nm.gap < 0.85 && P.v - v.v > 8 && P.v * 3.6 > 80) {
+        snd('playWhoosh'); RUN.near++; RUN.streak = nmT > 0 ? RUN.streak + 1 : 1; nmT = 3.5;
+        RUN.maxStreak=Math.max(RUN.maxStreak,RUN.streak);const multiplier=Math.min(5,RUN.streak);const reward=50*multiplier;RUN.nearCoins+=reward;
+        P.v = Math.min(cur.cfg.vmax / 3.6, P.v + 1.5 + multiplier * 0.3);
+        nmPop.innerHTML = `근접 추월 <b>×${multiplier}</b><small>+₩${reward} · ${RUN.streak}연속</small>`;
         nmPop.classList.remove('go'); void nmPop.offsetWidth; nmPop.classList.add('go');
       }
     }
   }
-  nmT = Math.max(0, nmT - dt);
+  comboHUD.hidden=nmT<=0||state!=='ride';
+  if(!comboHUD.hidden)comboHUD.innerHTML=`${RUN.streak}연속 · <b>보상 ×${Math.min(5,RUN.streak)}</b><i style="transform:scaleX(${nmT/3.5})"></i>`;
+
 }
 // garage shop UI
 function shopUI() {
@@ -61931,6 +62274,8 @@ function updateGarage(dt) {
   if (inst.cfg.hover) inst.root.position.y = 0.05 * Math.sin(clock * 2.2);
 }
 function toGarage() {
+  eventHUD.style.display="none";
+  comboHUD.hidden=true;
   state = 'garage'; document.body.classList.add('garage');
   over.classList.remove('show'); document.getElementById('garage').classList.add('show');
   makeThumbs(); showGarageBike(curName);
@@ -61988,6 +62333,9 @@ function recFrame(sdt) {
   debris.forEach((d, k) => { const g = d.g, o = k * 7; f.d.set([g.position.x, g.position.y, g.position.z, g.quaternion.x, g.quaternion.y, g.quaternion.z, g.quaternion.w], o); });
   pedRags.forEach((R, k) => { const o = k * 22; f.r[o] = R.on ? 1 : 0; for (let i = 0; i < 7; i++) { f.r[o + 1 + i * 3] = R.p[i].x; f.r[o + 2 + i * 3] = R.p[i].y; f.r[o + 3 + i * 3] = R.p[i].z; } });
   if (state === 'ride' && !cur.cfg.board && !cur.cfg.car) f.lv |= 511;
+  f.eq=equipmentPanels.map(x=>x.mask);
+  f.detached=dead.slice();
+  f.vehicleDamage=vehicles.map(v=>({...v.damageStages}));
   REC.frames.push(f);
   if (state === 'ride') while (REC.frames.length > 2 && REC.frames[0].t < REC.t - 4) REC.frames.shift();
   if (REC.frames.length > 1500) REC.frames.shift();
@@ -62000,10 +62348,13 @@ function applyFrame(t) {
   const a = F[lo], b = F[hi], al = b.t > a.t ? clamp((t - a.t) / (b.t - a.t), 0, 1) : 0;
   const L3 = (A, B, o, out) => out.set(A[o] + (B[o] - A[o]) * al, A[o + 1] + (B[o + 1] - A[o + 1]) * al, A[o + 2] + (B[o + 2] - A[o + 2]) * al);
   const Q4 = (A, B, o, out) => { _rq1.set(A[o], A[o + 1], A[o + 2], A[o + 3]); _rq2.set(B[o], B[o + 1], B[o + 2], B[o + 3]); return out.slerpQuaternions(_rq1, _rq2, al); };
+  if(a.detached)dead.forEach((_,i)=>dead[i]=a.detached[i]);
+  if(a.eq)equipmentPanels.forEach((pack,i)=>pack.mask=a.eq[i]||0);
   for (let i = 0; i < 15; i++) { L3(a.p, b.p, i * 3, p[i]); q[i].copy(p[i]); }
   L3(a.b, b.b, 0, bike.position); Q4(a.b, b.b, 3, bike.quaternion); bike.updateMatrixWorld(true);
   bikeShadow.position.set(bike.position.x, 0.03, bike.position.z);
   vehicles.forEach((v, k) => { const o = k * 8, g = v.g; g.visible = a.v[o] > 0.5; if (!g.visible) return; L3(a.v, b.v, o + 1, g.position); Q4(a.v, b.v, o + 4, g.quaternion); });
+  if(a.vehicleDamage)vehicles.forEach((v,i)=>showDamageModels(v,a.vehicleDamage[i]||{}));
   LIMBS.forEach((L, i) => L.mesh.visible = !!(a.lv & (1 << i)));
   torso.visible = !!(a.lv & 256); if (cur.riderLean) cur.riderLean.visible = !!(a.lv & 512);
   debris.forEach((d, k) => { d.g.visible = k < a.dn; if (!d.g.visible) return; const bb = k < b.dn ? b : a; L3(a.d, bb.d, k * 7, d.g.position); Q4(a.d, bb.d, k * 7 + 3, d.g.quaternion); });
@@ -62014,7 +62365,7 @@ function applyFrame(t) {
 const rpEl = id => document.getElementById(id);
 function startReplay() {
   if (REC.frames.length < 10 || state !== 'over') return;
-  const save = { p: p.map(v => v.clone()), q: q.map(v => v.clone()), lv: LIMBS.map(L => L.mesh.visible), tv: torso.visible,
+  const save = { detached:dead.slice(), vehicleDamage:vehicles.map(v=>({...v.damageStages})), eq:equipmentPanels.map(x=>x.mask), p: p.map(v => v.clone()), q: q.map(v => v.clone()), lv: LIMBS.map(L => L.mesh.visible), tv: torso.visible,
     d: debris.map(d => ({ pos: d.g.position.clone(), q: d.g.quaternion.clone(), vis: d.g.visible })), cur: REC.t };
   RP = { save, t: REC.frames[0].t, t0: REC.frames[0].t, t1: REC.frames[REC.frames.length - 1].t, playing: true, speed: 1, mode: view === 1 ? 'head' : 'follow', ev: 0, drag: false };
   state = 'replay'; over.classList.remove('show'); document.body.classList.add('replay'); rpEl('replayBar').classList.add('show'); rpEl('fly').style.display = 'none';
@@ -62023,7 +62374,10 @@ function startReplay() {
 function stopReplay() {
   if (!RP) return;
   const s = RP.save;
+  if(s.detached)dead.forEach((_,i)=>dead[i]=s.detached[i]);
+  if(s.eq)equipmentPanels.forEach((pack,i)=>pack.mask=s.eq[i]);
   p.forEach((v, i) => v.copy(s.p[i])); q.forEach((v, i) => v.copy(s.q[i]));
+  if(s.vehicleDamage)vehicles.forEach((v,i)=>showDamageModels(v,s.vehicleDamage[i]||{}));
   LIMBS.forEach((L, i) => L.mesh.visible = s.lv[i]); torso.visible = s.tv;
   debris.forEach((d, k) => { if (s.d[k]) { d.g.position.copy(s.d[k].pos); d.g.quaternion.copy(s.d[k].q); d.g.visible = s.d[k].vis; } });
   vehicles.forEach(v => v.g.visible = v.active);
@@ -62379,6 +62733,7 @@ function frame(now) {
     else if (state === 'over') updateOver(dt);
     updateRocket(state === 'ride' ? dt : 1);
     updateScenery(dt);
+    updateRoadImpact(state === 'crash' ? dt*curTs : dt);
     updateBoom(state === 'crash' ? dt * curTs : dt);
     recFrame(state === 'crash' ? dt * curTs : dt);
   }
